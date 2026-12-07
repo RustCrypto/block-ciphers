@@ -24,25 +24,25 @@ use crate::consts::*;
 /// (SubBytes, ShiftRows, MixColumns, AddRoundKey) as defined in the
 /// Kalyna specification.
 pub(crate) fn encrypt<L: ArraySize, B: BlockSizeUser>(
-    keys: &Array<Block<B>, L>,
+    keys: &Array<Array<u8, B::BlockSize>, L>,
     mut block: InOut<'_, '_, Block<B>>,
 ) {
     let mut b = block.clone_in();
     let nb_rounds = keys.len();
 
-    add_round_key::<B>(&keys[0], &mut b);
+    add_round_key::<B::BlockSize>(&keys[0], &mut b);
 
     for key in keys[1..nb_rounds - 1].iter() {
-        sub_bytes::<B>(&mut b);
-        shift_rows::<B>(&mut b);
-        mix_columns::<B>(&mut b);
-        xor_round_key::<B>(key, &mut b);
+        sub_bytes::<B::BlockSize>(&mut b);
+        shift_rows::<B::BlockSize>(&mut b);
+        mix_columns::<B::BlockSize>(&mut b);
+        xor_round_key::<B::BlockSize>(key, &mut b);
     }
 
-    sub_bytes::<B>(&mut b);
-    shift_rows::<B>(&mut b);
-    mix_columns::<B>(&mut b);
-    add_round_key::<B>(&keys[nb_rounds - 1], &mut b);
+    sub_bytes::<B::BlockSize>(&mut b);
+    shift_rows::<B::BlockSize>(&mut b);
+    mix_columns::<B::BlockSize>(&mut b);
+    add_round_key::<B::BlockSize>(&keys[nb_rounds - 1], &mut b);
 
     block.get_out().copy_from_slice(&b);
 }
@@ -53,31 +53,31 @@ pub(crate) fn encrypt<L: ArraySize, B: BlockSizeUser>(
 /// inverse rounds (InvMixColumns, InvShiftRows, InvSubBytes,
 /// XORRoundKey) and finishes with the initial SubRoundKey.
 pub(crate) fn decrypt<L: ArraySize, B: BlockSizeUser>(
-    keys: &Array<Block<B>, L>,
+    keys: &Array<Array<u8, B::BlockSize>, L>,
     mut block: InOut<'_, '_, Block<B>>,
 ) {
     let mut b = block.clone_in();
     let nb_rounds = keys.len();
 
-    sub_round_key::<B>(&keys[nb_rounds - 1], &mut b);
-    inv_mix_columns::<B>(&mut b);
-    inv_shift_rows::<B>(&mut b);
-    inv_sub_bytes::<B>(&mut b);
+    sub_round_key::<B::BlockSize>(&keys[nb_rounds - 1], &mut b);
+    inv_mix_columns::<B::BlockSize>(&mut b);
+    inv_shift_rows::<B::BlockSize>(&mut b);
+    inv_sub_bytes::<B::BlockSize>(&mut b);
 
     for key in keys[1..nb_rounds - 1].iter().rev() {
-        xor_round_key::<B>(key, &mut b);
-        inv_mix_columns::<B>(&mut b);
-        inv_shift_rows::<B>(&mut b);
-        inv_sub_bytes::<B>(&mut b);
+        xor_round_key::<B::BlockSize>(key, &mut b);
+        inv_mix_columns::<B::BlockSize>(&mut b);
+        inv_shift_rows::<B::BlockSize>(&mut b);
+        inv_sub_bytes::<B::BlockSize>(&mut b);
     }
 
-    sub_round_key::<B>(&keys[0], &mut b);
+    sub_round_key::<B::BlockSize>(&keys[0], &mut b);
 
     block.get_out().copy_from_slice(&b);
 }
 
 /// SubBytes: applies the four encryption S-boxes to the block byte-wise.
-pub(crate) fn sub_bytes<B: BlockSizeUser>(block: &mut Block<B>) {
+pub(crate) fn sub_bytes<A: ArraySize>(block: &mut Array<u8, A>) {
     for chunk in block.chunks_exact_mut(4) {
         chunk[0] = SBOXES_ENC[0][chunk[0] as usize];
         chunk[1] = SBOXES_ENC[1][chunk[1] as usize];
@@ -87,7 +87,7 @@ pub(crate) fn sub_bytes<B: BlockSizeUser>(block: &mut Block<B>) {
 }
 
 /// Inverse SubBytes: applies the four decryption S-boxes to the block.
-pub(crate) fn inv_sub_bytes<B: BlockSizeUser>(block: &mut Block<B>) {
+pub(crate) fn inv_sub_bytes<A: ArraySize>(block: &mut Array<u8, A>) {
     for chunk in block.chunks_exact_mut(4) {
         chunk[0] = SBOXES_DEC[0][chunk[0] as usize];
         chunk[1] = SBOXES_DEC[1][chunk[1] as usize];
@@ -99,10 +99,10 @@ pub(crate) fn inv_sub_bytes<B: BlockSizeUser>(block: &mut Block<B>) {
 /// ShiftRows: cyclically shifts the rows of the state (viewed as an
 /// 8 × c byte matrix with c = block length / 8) by the row-dependent
 /// amounts defined in the Kalyna specification.
-pub(crate) fn shift_rows<B: BlockSizeUser>(block: &mut Block<B>) {
+pub(crate) fn shift_rows<A: ArraySize>(block: &mut Array<u8, A>) {
     let len = block.len();
     let c = len / 8;
-    let mut new_block = Block::<B>::default();
+    let mut new_block = Array::<u8, A>::default();
     let mut shift = 0;
 
     for row in 0..8 {
@@ -117,10 +117,10 @@ pub(crate) fn shift_rows<B: BlockSizeUser>(block: &mut Block<B>) {
 }
 
 /// Inverse ShiftRows: shifts the rows back by the same amounts.
-pub(crate) fn inv_shift_rows<B: BlockSizeUser>(block: &mut Block<B>) {
+pub(crate) fn inv_shift_rows<A: ArraySize>(block: &mut Array<u8, A>) {
     let len = block.len();
     let c = len / 8;
-    let mut new_block = Block::<B>::default();
+    let mut new_block = Array::<u8, A>::default();
     let mut shift = 0;
 
     for row in 0..8 {
@@ -135,19 +135,19 @@ pub(crate) fn inv_shift_rows<B: BlockSizeUser>(block: &mut Block<B>) {
 }
 
 /// MixColumns: multiplies the state by the Kalyna MDS matrix over GF(2^8).
-pub(crate) fn mix_columns<B: BlockSizeUser>(block: &mut Block<B>) {
-    multiply_matrix::<B>(block, MDS_MATRIX);
+pub(crate) fn mix_columns<A: ArraySize>(block: &mut Array<u8, A>) {
+    multiply_matrix::<A>(block, MDS_MATRIX);
 }
 
 /// Inverse MixColumns: multiplies the state by the inverse MDS matrix.
-pub(crate) fn inv_mix_columns<B: BlockSizeUser>(block: &mut Block<B>) {
-    multiply_matrix::<B>(block, MDS_INV_MATRIX);
+pub(crate) fn inv_mix_columns<A: ArraySize>(block: &mut Array<u8, A>) {
+    multiply_matrix::<A>(block, MDS_INV_MATRIX);
 }
 
 /// Multiplies the state (viewed as an 8 × n byte matrix, n = block
 /// length) by the given 8 × 8 matrix over GF(2^8), column by column.
-pub(crate) fn multiply_matrix<B: BlockSizeUser>(block: &mut Block<B>, matrix: [u8; 64]) {
-    let mut new_block = Block::<B>::default();
+pub(crate) fn multiply_matrix<A: ArraySize>(block: &mut Array<u8, A>, matrix: [u8; 64]) {
+    let mut new_block = Array::<u8, A>::default();
     let mut res: u8;
 
     for row in 0..8 {
@@ -183,7 +183,7 @@ pub(crate) fn xmul(w: u8) -> u8 {
 
 /// AddRoundKey: adds `key` to `block` per 8-byte word modulo 2^64
 /// (little-endian words).
-pub(crate) fn add_round_key<B: BlockSizeUser>(key: &Block<B>, block: &mut Block<B>) {
+pub(crate) fn add_round_key<A: ArraySize>(key: &Array<u8, A>, block: &mut Array<u8, A>) {
     assert_eq!(key.len(), block.len());
 
     for (bw, kw) in block.chunks_exact_mut(8).zip(key.chunks_exact(8)) {
@@ -194,7 +194,7 @@ pub(crate) fn add_round_key<B: BlockSizeUser>(key: &Block<B>, block: &mut Block<
 }
 
 /// SubRoundKey: subtracts `key` from `block` per 8-byte word modulo 2^64.
-pub(crate) fn sub_round_key<B: BlockSizeUser>(key: &Block<B>, block: &mut Block<B>) {
+pub(crate) fn sub_round_key<A: ArraySize>(key: &Array<u8, A>, block: &mut Array<u8, A>) {
     assert_eq!(key.len(), block.len());
 
     for (bw, kw) in block.chunks_exact_mut(8).zip(key.chunks_exact(8)) {
@@ -205,7 +205,7 @@ pub(crate) fn sub_round_key<B: BlockSizeUser>(key: &Block<B>, block: &mut Block<
 }
 
 /// XORRoundKey: XORs `key` into `block` byte-wise.
-pub(crate) fn xor_round_key<B: BlockSizeUser>(key: &Block<B>, block: &mut Block<B>) {
+pub(crate) fn xor_round_key<A: ArraySize>(key: &Array<u8, A>, block: &mut Array<u8, A>) {
     let len = key.len();
     assert!(len == block.len());
     for i in 0..len {
