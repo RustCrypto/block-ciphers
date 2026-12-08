@@ -29,14 +29,14 @@ impl BlockSizeUser for BlockSizeU64 {
 // KEY EXPANSION TESTS
 
 #[test]
-fn expand_key_kalyna128_128() {
+fn expand_key_Kalyna128_128() {
     let key: Array<u8, U16> = [
         0x00u8, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E,
         0x0F,
     ]
     .into();
 
-    let expected_round_keys: Kalyna_128_128_RoundKeys = [
+    let expected_round_keys: Kalyna128_128roundKeys = [
         [
             0x16u8, 0x50u8, 0x5Eu8, 0x6Bu8, 0x9Bu8, 0x3Au8, 0xB1u8, 0xE6u8, 0x86u8, 0x5Bu8, 0x77u8,
             0xDCu8, 0xE0u8, 0x82u8, 0xA0u8, 0xF4u8,
@@ -95,7 +95,7 @@ fn expand_key_kalyna128_128() {
     ]
     .into();
 
-    let mut round_keys: Kalyna_128_128_RoundKeys = Array::default();
+    let mut round_keys: Kalyna128_128roundKeys = Array::default();
 
     expand_key::<U16, U11, U16>(&key, &mut round_keys);
 
@@ -103,7 +103,7 @@ fn expand_key_kalyna128_128() {
 }
 
 #[test]
-fn expand_key_kalyna128_256() {
+fn expand_key_Kalyna128_256() {
     let key: Array<u8, U32> = [
         0x00u8, 0x01u8, 0x02u8, 0x03u8, 0x04u8, 0x05u8, 0x06u8, 0x07u8, 0x08u8, 0x09u8, 0x0Au8,
         0x0Bu8, 0x0Cu8, 0x0Du8, 0x0Eu8, 0x0Fu8, 0x10u8, 0x11u8, 0x12u8, 0x13u8, 0x14u8, 0x15u8,
@@ -111,7 +111,7 @@ fn expand_key_kalyna128_256() {
     ]
     .into();
 
-    let expected_round_keys: Kalyna_128_256_RoundKeys = [
+    let expected_round_keys: Kalyna128_256roundKeys = [
         [
             0x57u8, 0xC8u8, 0x16u8, 0xEBu8, 0x3Fu8, 0x7Eu8, 0x12u8, 0xDEu8, 0xEDu8, 0x2Cu8, 0x6Bu8,
             0x56u8, 0xE6u8, 0xB5u8, 0xBEu8, 0x1Au8,
@@ -190,7 +190,7 @@ fn expand_key_kalyna128_256() {
     ]
     .into();
 
-    let mut round_keys: Kalyna_128_256_RoundKeys = Array::default();
+    let mut round_keys: Kalyna128_256roundKeys = Array::default();
 
     expand_key::<U32, U15, U16>(&key, &mut round_keys);
 
@@ -198,7 +198,7 @@ fn expand_key_kalyna128_256() {
 }
 
 #[test]
-fn expand_key_kalyna256_256() {
+fn expand_key_Kalyna256_256() {
     let key: Array<u8, U32> = [
         0x00u8, 0x01u8, 0x02u8, 0x03u8, 0x04u8, 0x05u8, 0x06u8, 0x07u8, 0x08u8, 0x09u8, 0x0Au8,
         0x0Bu8, 0x0Cu8, 0x0Du8, 0x0Eu8, 0x0Fu8, 0x10u8, 0x11u8, 0x12u8, 0x13u8, 0x14u8, 0x15u8,
@@ -206,7 +206,7 @@ fn expand_key_kalyna256_256() {
     ]
     .into();
 
-    let expected_round_keys: Kalyna_256_256_RoundKeys = [
+    let expected_round_keys: Kalyna256_256roundKeys = [
         [
             0xF7, 0xDA, 0x26, 0x47, 0xDF, 0xD5, 0x5B, 0x35, 0x2F, 0x08, 0x52, 0x08, 0xE3, 0x0F,
             0xCB, 0xA1, 0x69, 0xB3, 0xC9, 0xDC, 0xC8, 0x0D, 0xD7, 0x80, 0x1F, 0x07, 0x2C, 0xC1,
@@ -300,7 +300,7 @@ fn expand_key_kalyna256_256() {
     ]
     .into();
 
-    let mut round_keys: Kalyna_256_256_RoundKeys = Array::default();
+    let mut round_keys: Kalyna256_256roundKeys = Array::default();
 
     expand_key::<U32, U15, U32>(&key, &mut round_keys);
 
@@ -308,7 +308,7 @@ fn expand_key_kalyna256_256() {
 }
 
 #[test]
-fn expand_key_kalyna256_512() {
+fn expand_key_Kalyna256_512() {
     let key: Array<u8, U64> = [
         0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x0E,
         0x0F, 0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1A, 0x1B, 0x1C, 0x1D,
@@ -318,7 +318,7 @@ fn expand_key_kalyna256_512() {
     ]
     .into();
 
-    let expected_round_keys: Kalyna_256_512_RoundKeys = [
+    let expected_round_keys: Kalyna256_512roundKeys = [
         [
             0xF7, 0xBD, 0x97, 0x38, 0xCE, 0x49, 0xDD, 0xA8, 0x0B, 0x9A, 0xBD, 0x79, 0x80, 0x1E,
             0xE8, 0x21, 0x88, 0x60, 0xFE, 0x42, 0x47, 0x5C, 0x9F, 0x56, 0x5C, 0xD8, 0xF4, 0x33,
@@ -436,7 +436,7 @@ fn expand_key_kalyna256_512() {
     ]
     .into();
 
-    let mut round_keys: Kalyna_256_512_RoundKeys = Array::default();
+    let mut round_keys: Kalyna256_512roundKeys = Array::default();
 
     expand_key::<U64, U19, U32>(&key, &mut round_keys);
 
@@ -454,7 +454,7 @@ fn expand_key_kalyna_512_512() {
     ]
     .into();
 
-    let expected_round_keys: Kalyna_512_512_RoundKeys = [
+    let expected_round_keys: Kalyna512_512roundKeys = [
         [
             0x19, 0x47, 0xC0, 0xFC, 0xF2, 0xC8, 0xD6, 0x4C, 0xB2, 0x56, 0xFB, 0x72, 0x2D, 0xA8,
             0xE2, 0x41, 0x88, 0xEA, 0xBF, 0x02, 0x61, 0x30, 0x06, 0x4F, 0x03, 0xE0, 0xF2, 0xBD,
@@ -610,7 +610,7 @@ fn expand_key_kalyna_512_512() {
     ]
     .into();
 
-    let mut round_keys: Kalyna_512_512_RoundKeys = Array::default();
+    let mut round_keys: Kalyna512_512roundKeys = Array::default();
 
     expand_key::<U64, U19, U64>(&key, &mut round_keys);
 
@@ -620,8 +620,8 @@ fn expand_key_kalyna_512_512() {
 // ENCRYPTION AND DECRYPTION TESTS
 
 #[test]
-fn encrypt_kalyna128_128() {
-    let round_keys: Kalyna_128_128_RoundKeys = [
+fn encrypt_Kalyna128_128() {
+    let round_keys: Kalyna128_128roundKeys = [
         [
             0x16u8, 0x50u8, 0x5Eu8, 0x6Bu8, 0x9Bu8, 0x3Au8, 0xB1u8, 0xE6u8, 0x86u8, 0x5Bu8, 0x77u8,
             0xDCu8, 0xE0u8, 0x82u8, 0xA0u8, 0xF4u8,
@@ -698,8 +698,8 @@ fn encrypt_kalyna128_128() {
 }
 
 #[test]
-fn decrypt_kalyna128_128() {
-    let round_keys: Kalyna_128_128_RoundKeys = [
+fn decrypt_Kalyna128_128() {
+    let round_keys: Kalyna128_128roundKeys = [
         [
             0x16u8, 0x50u8, 0x5Eu8, 0x6Bu8, 0x9Bu8, 0x3Au8, 0xB1u8, 0xE6u8, 0x86u8, 0x5Bu8, 0x77u8,
             0xDCu8, 0xE0u8, 0x82u8, 0xA0u8, 0xF4u8,
@@ -776,8 +776,8 @@ fn decrypt_kalyna128_128() {
 }
 
 #[test]
-fn encrypt_kalyna128_256() {
-    let round_keys: Kalyna_128_256_RoundKeys = [
+fn encrypt_Kalyna128_256() {
+    let round_keys: Kalyna128_256roundKeys = [
         [
             0x57u8, 0xC8u8, 0x16u8, 0xEBu8, 0x3Fu8, 0x7Eu8, 0x12u8, 0xDEu8, 0xEDu8, 0x2Cu8, 0x6Bu8,
             0x56u8, 0xE6u8, 0xB5u8, 0xBEu8, 0x1Au8,
@@ -874,8 +874,8 @@ fn encrypt_kalyna128_256() {
 }
 
 #[test]
-fn decrypt_kalyna128_256() {
-    let round_keys: Kalyna_128_256_RoundKeys = [
+fn decrypt_Kalyna128_256() {
+    let round_keys: Kalyna128_256roundKeys = [
         [
             0x12u8, 0x6Eu8, 0x68u8, 0x4Eu8, 0xE6u8, 0x14u8, 0x03u8, 0x77u8, 0xC1u8, 0xFAu8, 0xA7u8,
             0xC0u8, 0xE0u8, 0x6Fu8, 0xDFu8, 0x0Cu8,
@@ -972,8 +972,8 @@ fn decrypt_kalyna128_256() {
 }
 
 #[test]
-fn encrypt_kalyna256_256() {
-    let round_keys: Kalyna_256_256_RoundKeys = [
+fn encrypt_Kalyna256_256() {
+    let round_keys: Kalyna256_256roundKeys = [
         [
             0xF7u8, 0xDAu8, 0x26u8, 0x47u8, 0xDFu8, 0xD5u8, 0x5Bu8, 0x35u8, 0x2Fu8, 0x08u8, 0x52u8,
             0x08u8, 0xE3u8, 0x0Fu8, 0xCBu8, 0xA1u8, 0x69u8, 0xB3u8, 0xC9u8, 0xDCu8, 0xC8u8, 0x0Du8,
@@ -1087,8 +1087,8 @@ fn encrypt_kalyna256_256() {
 }
 
 #[test]
-fn decrypt_kalyna256_256() {
-    let round_keys: Kalyna_256_256_RoundKeys = [
+fn decrypt_Kalyna256_256() {
+    let round_keys: Kalyna256_256roundKeys = [
         [
             0xCAu8, 0xBEu8, 0xC5u8, 0xAAu8, 0x16u8, 0xA6u8, 0x35u8, 0x1Bu8, 0x8Bu8, 0x66u8, 0x0Eu8,
             0xE0u8, 0x2Cu8, 0x1Du8, 0x2Eu8, 0xEAu8, 0x7Du8, 0x57u8, 0xC9u8, 0x56u8, 0x05u8, 0xBEu8,
@@ -1202,8 +1202,8 @@ fn decrypt_kalyna256_256() {
 }
 
 #[test]
-fn encrypt_kalyna256_512() {
-    let round_keys: Kalyna_256_512_RoundKeys = [
+fn encrypt_Kalyna256_512() {
+    let round_keys: Kalyna256_512roundKeys = [
         [
             0xF7u8, 0xBDu8, 0x97u8, 0x38u8, 0xCEu8, 0x49u8, 0xDDu8, 0xA8u8, 0x0Bu8, 0x9Au8, 0xBDu8,
             0x79u8, 0x80u8, 0x1Eu8, 0xE8u8, 0x21u8, 0x88u8, 0x60u8, 0xFEu8, 0x42u8, 0x47u8, 0x5Cu8,
@@ -1341,8 +1341,8 @@ fn encrypt_kalyna256_512() {
 }
 
 #[test]
-fn decrypt_kalyna256_512() {
-    let round_keys: Kalyna_256_512_RoundKeys = [
+fn decrypt_Kalyna256_512() {
+    let round_keys: Kalyna256_512roundKeys = [
         [
             0x0Eu8, 0x08u8, 0x0Au8, 0x0Du8, 0x8Au8, 0xFAu8, 0x77u8, 0x18u8, 0x34u8, 0xB3u8, 0x89u8,
             0x09u8, 0x4Fu8, 0x44u8, 0x4Bu8, 0xE2u8, 0x69u8, 0xD9u8, 0xC0u8, 0x1Fu8, 0x77u8, 0x76u8,
@@ -1480,8 +1480,8 @@ fn decrypt_kalyna256_512() {
 }
 
 #[test]
-fn encrypt_kalyna512_512() {
-    let round_keys: Kalyna_512_512_RoundKeys = [
+fn encrypt_Kalyna512_512() {
+    let round_keys: Kalyna512_512roundKeys = [
         [
             0x19u8, 0x47u8, 0xC0u8, 0xFCu8, 0xF2u8, 0xC8u8, 0xD6u8, 0x4Cu8, 0xB2u8, 0x56u8, 0xFBu8,
             0x72u8, 0x2Du8, 0xA8u8, 0xE2u8, 0x41u8, 0x88u8, 0xEAu8, 0xBFu8, 0x02u8, 0x61u8, 0x30u8,
@@ -1680,8 +1680,8 @@ fn encrypt_kalyna512_512() {
 }
 
 #[test]
-fn decrypt_kalyna512_512() {
-    let round_keys: Kalyna_512_512_RoundKeys = [
+fn decrypt_Kalyna512_512() {
+    let round_keys: Kalyna512_512roundKeys = [
         [
             0xD0u8, 0xBDu8, 0x18u8, 0xC6u8, 0xCDu8, 0x89u8, 0x29u8, 0x06u8, 0x2Fu8, 0xBCu8, 0x7Bu8,
             0x49u8, 0x1Cu8, 0x04u8, 0xFEu8, 0x6Au8, 0xD7u8, 0xC7u8, 0x97u8, 0xA1u8, 0x80u8, 0x71u8,

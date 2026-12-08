@@ -39,18 +39,18 @@ dual licensed as above, without any additional terms or conditions.
 
 [//]: # (badges)
 
-[crate-image]: https://img.shields.io/crates/v/simon-cipher.svg
-[crate-link]: https://crates.io/crates/simon-cipher
-[docs-image]: https://docs.rs/simon-cipher/badge.svg
-[docs-link]: https://docs.rs/simon-cipher/
+[crate-image]: https://img.shields.io/crates/v/kalyna.svg
+[crate-link]: https://crates.io/crates/kalyna
+[docs-image]: https://docs.rs/kalyna/badge.svg
+[docs-link]: https://docs.rs/kalyna/
 [license-image]: https://img.shields.io/badge/license-Apache2.0/MIT-blue.svg
 [rustc-image]: https://img.shields.io/badge/rustc-1.85+-blue.svg
 [hazmat-image]: https://img.shields.io/badge/crypto-hazmat%E2%9A%A0-red.svg
 [hazmat-link]: https://github.com/RustCrypto/meta/blob/master/HAZMAT.md
 [chat-image]: https://img.shields.io/badge/zulip-join_chat-blue.svg
 [chat-link]: https://rustcrypto.zulipchat.com/#narrow/stream/260039-block-ciphers
-[build-image]: https://github.com/RustCrypto/block-ciphers/workflows/simon/badge.svg?branch=master&event=push
-[build-link]: https://github.com/RustCrypto/block-ciphers/actions?query=workflow%3Asimon
+[build-image]: https://github.com/RustCrypto/block-ciphers/workflows/kalyna/badge.svg?branch=master&event=push
+[build-link]: https://github.com/RustCrypto/block-ciphers/actions?query=workflow%3Akalyna
 
 [//]: # (general links)
 

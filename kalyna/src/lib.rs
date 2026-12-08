@@ -19,9 +19,8 @@ pub mod expand;
 mod tests;
 
 use cipher::{
-    AlgorithmName, BlockCipherDecBackend, BlockCipherDecClosure, BlockCipherDecrypt,
-    BlockCipherEncBackend, BlockCipherEncClosure, BlockCipherEncrypt, BlockSizeUser, Key, KeyInit,
-    KeySizeUser, ParBlocksSizeUser,
+    AlgorithmName, BlockCipherDecClosure, BlockCipherDecrypt, BlockCipherEncClosure,
+    BlockCipherEncrypt, BlockSizeUser, Key, KeyInit, KeySizeUser,
     consts::{U1, U11, U15, U16, U19, U32, U64},
 };
 
@@ -140,10 +139,10 @@ macro_rules! impl_backends {
 }
 
 impl_backends!(
-    enc_name = Kalyna_128_128_BackEnc,
-    dec_name = Kalyna_128_128_BackDec,
+    enc_name = Kalyna128_128BackEnc,
+    dec_name = Kalyna128_128BackDec,
     key_size = U16,
-    keys_ty = Kalyna_128_128_RoundKeys,
+    keys_ty = Kalyna128_128roundKeys,
     par_size = U1,
     block_size = U16,
     expand_keys = expand::expand_key::<U16, U11, U16>,
@@ -153,10 +152,10 @@ impl_backends!(
 );
 
 impl_backends!(
-    enc_name = Kalyna_128_256_BackEnc,
-    dec_name = Kalyna_128_256_BackDec,
+    enc_name = Kalyna128_256BackEnc,
+    dec_name = Kalyna128_256BackDec,
     key_size = U32,
-    keys_ty = Kalyna_128_256_RoundKeys,
+    keys_ty = Kalyna128_256roundKeys,
     par_size = U1,
     block_size = U16,
     expand_keys = expand::expand_key::<U32, U15, U16>,
@@ -166,10 +165,10 @@ impl_backends!(
 );
 
 impl_backends!(
-    enc_name = Kalyna_256_256_BackEnc,
-    dec_name = Kalyna_256_256_BackDec,
+    enc_name = Kalyna256_256BackEnc,
+    dec_name = Kalyna256_256BackDec,
     key_size = U32,
-    keys_ty = Kalyna_256_256_RoundKeys,
+    keys_ty = Kalyna256_256roundKeys,
     par_size = U1,
     block_size = U32,
     expand_keys = expand::expand_key::<U32, U15, U32>,
@@ -179,10 +178,10 @@ impl_backends!(
 );
 
 impl_backends!(
-    enc_name = Kalyna_256_512_BackEnc,
-    dec_name = Kalyna_256_512_BackDec,
+    enc_name = Kalyna256_512BackEnc,
+    dec_name = Kalyna256_512BackDec,
     key_size = U64,
-    keys_ty = Kalyna_256_512_RoundKeys,
+    keys_ty = Kalyna256_512roundKeys,
     par_size = U1,
     block_size = U32,
     expand_keys = expand::expand_key::<U64, U19, U32>,
@@ -192,10 +191,10 @@ impl_backends!(
 );
 
 impl_backends!(
-    enc_name = Kalyna_512_512_BackEnc,
-    dec_name = Kalyna_512_512_BackDec,
+    enc_name = Kalyna512_512BackEnc,
+    dec_name = Kalyna512_512BackDec,
     key_size = U64,
-    keys_ty = Kalyna_512_512_RoundKeys,
+    keys_ty = Kalyna512_512roundKeys,
     par_size = U1,
     block_size = U64,
     expand_keys = expand::expand_key::<U64, U19, U64>,
@@ -383,10 +382,10 @@ macro_rules! define_kalyna_impl {
 
 define_kalyna_impl!(
     Kalyna128_128,
-    Kalyna_128_128_Enc,
-    Kalyna_128_128_Dec,
-    Kalyna_128_128_BackEnc,
-    Kalyna_128_128_BackDec,
+    Kalyna128_128enc,
+    Kalyna128_128dec,
+    Kalyna128_128BackEnc,
+    Kalyna128_128BackDec,
     U16,
     U16,
     11,
@@ -395,10 +394,10 @@ define_kalyna_impl!(
 
 define_kalyna_impl!(
     Kalyna128_256,
-    Kalyna_128_256_Enc,
-    Kalyna_128_256_Dec,
-    Kalyna_128_256_BackEnc,
-    Kalyna_128_256_BackDec,
+    Kalyna128_256enc,
+    Kalyna128_256dec,
+    Kalyna128_256BackEnc,
+    Kalyna128_256BackDec,
     U32,
     U16,
     15,
@@ -407,10 +406,10 @@ define_kalyna_impl!(
 
 define_kalyna_impl!(
     Kalyna256_256,
-    Kalyna_256_256_Enc,
-    Kalyna_256_256_Dec,
-    Kalyna_256_256_BackEnc,
-    Kalyna_256_256_BackDec,
+    Kalyna256_256enc,
+    Kalyna256_256dec,
+    Kalyna256_256BackEnc,
+    Kalyna256_256BackDec,
     U32,
     U32,
     15,
@@ -419,10 +418,10 @@ define_kalyna_impl!(
 
 define_kalyna_impl!(
     Kalyna256_512,
-    Kalyna_256_512_Enc,
-    Kalyna_256_512_Dec,
-    Kalyna_256_512_BackEnc,
-    Kalyna_256_512_BackDec,
+    Kalyna256_512enc,
+    Kalyna256_512dec,
+    Kalyna256_512BackEnc,
+    Kalyna256_512BackDec,
     U64,
     U32,
     19,
@@ -431,10 +430,10 @@ define_kalyna_impl!(
 
 define_kalyna_impl!(
     Kalyna512_512,
-    Kalyna_512_512_Enc,
-    Kalyna_512_512_Dec,
-    Kalyna_512_512_BackEnc,
-    Kalyna_512_512_BackDec,
+    Kalyna512_512enc,
+    Kalyna512_512dec,
+    Kalyna512_512BackEnc,
+    Kalyna512_512BackDec,
     U64,
     U64,
     19,
