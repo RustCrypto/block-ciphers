@@ -82,7 +82,7 @@ impl<const RK: usize> ParBlocksSizeUser for Aria<RK> {
 impl<const RK: usize> BlockCipherEncrypt for Aria<RK> {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -107,7 +107,7 @@ impl<const RK: usize> BlockCipherEncBackend for Aria<RK> {
 impl<const RK: usize> BlockCipherDecrypt for Aria<RK> {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
