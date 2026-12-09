@@ -1,3 +1,4 @@
+//! Basic tests
 use cipher::array::Array;
 use cipher::{BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 
@@ -7,7 +8,6 @@ struct Test {
     output: &'static [u8],
 }
 
-#[macro_export]
 macro_rules! new_tests {
     ( $( $name:expr ),*  ) => {
         [$(
@@ -25,7 +25,7 @@ macro_rules! new_tests {
 fn rc2() {
     let tests = new_tests!("1", "2", "3", "7");
     for test in &tests {
-        let cipher = rc2::Rc2::new_from_slice(test.key).unwrap();
+        let cipher = rc2::Rc2::new_from_slice(test.key).expect("key has supported size");
 
         let mut buf = Array::clone_from_slice(test.input);
         cipher.encrypt_block(&mut buf);
