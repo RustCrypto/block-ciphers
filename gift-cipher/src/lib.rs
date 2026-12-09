@@ -90,7 +90,7 @@ impl ParBlocksSizeUser for Gift128 {
 impl BlockCipherEncrypt for Gift128 {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -110,7 +110,7 @@ impl BlockCipherEncBackend for Gift128 {
 impl BlockCipherDecrypt for Gift128 {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
