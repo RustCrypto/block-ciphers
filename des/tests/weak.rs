@@ -1,3 +1,4 @@
+//! Weak key detection tests
 use des::weak_key_test;
 use hex_literal::hex;
 

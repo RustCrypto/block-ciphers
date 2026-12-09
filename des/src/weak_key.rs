@@ -4,6 +4,9 @@ use core::fmt;
 ///
 /// [TCG]: https://trustedcomputinggroup.org/wp-content/uploads/TPM-2.0-1.83-Part-1-Architecture.pdf#page=82
 ///
+/// # Errors
+/// If `key` has failed the weakness test.
+///
 /// # Panics
 /// If `key` length is not equal to 8, 16, or 24.
 #[inline]
@@ -15,8 +18,11 @@ pub fn weak_key_test(key: &[u8]) -> Result<(), WeakKeyError> {
 
     let mut is_weak = 0u8;
 
-    for subkey in key.chunks_exact(8) {
-        let key = u64::from_ne_bytes(subkey.try_into().expect("`subkey` length is equal to 8"));
+    let (key_chunks, tail) = key.as_chunks();
+    assert!(tail.is_empty());
+
+    for key_chunk in key_chunks {
+        let key = u64::from_ne_bytes(*key_chunk);
         for &weak_key in WEAK_KEYS {
             is_weak |= u8::from(key == weak_key);
         }

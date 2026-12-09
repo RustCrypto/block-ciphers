@@ -62,7 +62,7 @@ impl ParBlocksSizeUser for Des {
 impl BlockCipherEncrypt for Des {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -78,7 +78,7 @@ impl BlockCipherEncBackend for Des {
 impl BlockCipherDecrypt for Des {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
