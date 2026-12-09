@@ -27,8 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        rust:
-          - 1.85.0 # MSRV
+        prepare:
+          - msrv
           - stable
         target:
           - thumbv7em-none-eabi
@@ -36,31 +36,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: RustCrypto/actions/cargo-cache@master
-      - uses: dtolnay/rust-toolchain@master
+      - uses: RustCrypto/actions/prepare-lock-toolchain@master
         with:
-          toolchain: ${{ matrix.rust }}
+          package: ${{ github.workflow }}
+          prepare: ${{ matrix.prepare }}
           targets: ${{ matrix.target }}
-      - run: cargo build --no-default-features --release --target ${{ matrix.target }}
-
-  minimal-versions:
-    uses: RustCrypto/actions/.github/workflows/minimal-versions.yml@master
-    with:
-      working-directory: ${{ github.workflow }}
+      - uses: RustCrypto/actions/cargo-hack-install@master
+      - run: cargo hack build --target ${{ matrix.target }} --each-feature
 
   test:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        rust:
-          - 1.85.0 # MSRV
+        prepare:
           - stable
+          - msrv
+          - minimal-versions
     steps:
       - uses: actions/checkout@v7
       - uses: RustCrypto/actions/cargo-cache@master
-      - uses: dtolnay/rust-toolchain@master
+      - uses: RustCrypto/actions/prepare-lock-toolchain@master
         with:
-          toolchain: ${{ matrix.rust }}
-      - run: cargo check --all-features
-      - run: cargo test --no-default-features
-      - run: cargo test
-      - run: cargo test --all-features
+          package: ${{ github.workflow }}
+          prepare: ${{ matrix.prepare }}
+      - uses: RustCrypto/actions/cargo-hack-install@master
+      - run: cargo hack test --feature-powerset
