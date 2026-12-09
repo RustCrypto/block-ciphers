@@ -36,6 +36,7 @@ pub(crate) const fn l_step(mut msg: [u8; 16], i: usize) -> [u8; 16] {
 pub(crate) struct Align16<T>(pub T);
 
 /// Constants used to generate round keys
+#[allow(clippy::cast_possible_truncation)]
 pub(crate) static KEYGEN: [Align16<[u8; 16]>; 32] = {
     let mut res = [Align16([0u8; 16]); 32];
     let mut n = 0;

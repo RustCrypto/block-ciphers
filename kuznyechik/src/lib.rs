@@ -28,8 +28,12 @@
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg"
 )]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
-#![allow(clippy::needless_range_loop, clippy::transmute_ptr_to_ptr)]
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_wrap,
+    clippy::undocumented_unsafe_blocks // TODO: fix
+)]
 
 pub use cipher;
 use cipher::{
@@ -42,38 +46,12 @@ use core::fmt;
 #[cfg(feature = "zeroize")]
 use cipher::zeroize::{ZeroizeOnDrop, zeroize_flat_type};
 
+mod backends;
 mod consts;
 pub(crate) mod gft;
 pub(crate) mod utils;
 
-cfg_if::cfg_if!(
-    if #[cfg(all(
-        any(target_arch = "x86_64", target_arch = "x86"),
-        target_feature = "sse2",
-        not(any(kuznyechik_backend = "soft", kuznyechik_backend = "compact_soft")),
-    ))] {
-        mod fused_tables;
-        mod sse2;
-        use sse2 as imp;
-    } else if #[cfg(all(
-        target_arch = "aarch64",
-        target_feature = "neon",
-        not(any(kuznyechik_backend = "soft", kuznyechik_backend = "compact_soft")),
-    ))] {
-        mod fused_tables;
-        mod neon;
-        use neon as imp;
-    } else if #[cfg(kuznyechik_backend = "compact_soft")] {
-        mod compact_soft;
-        use compact_soft as imp;
-    } else {
-        mod fused_tables;
-        mod big_soft;
-        use big_soft as imp;
-    }
-);
-
-use imp::{DecKeys, EncDecKeys, EncKeys};
+use backends::{DecKeys, EncDecKeys, EncKeys};
 
 type BlockSize = U16;
 type KeySize = U32;
@@ -135,9 +113,10 @@ impl AlgorithmName for Kuznyechik {
 
 impl Drop for Kuznyechik {
     fn drop(&mut self) {
+        // SAFETY: the type satisfies the function safety conditions
         #[cfg(feature = "zeroize")]
         unsafe {
-            cipher::zeroize::zeroize_flat_type(self)
+            zeroize_flat_type(self);
         }
     }
 }
@@ -180,9 +159,10 @@ impl AlgorithmName for KuznyechikEnc {
 
 impl Drop for KuznyechikEnc {
     fn drop(&mut self) {
+        // SAFETY: the type satisfies the function safety conditions
         #[cfg(feature = "zeroize")]
         unsafe {
-            cipher::zeroize::zeroize_flat_type(self)
+            zeroize_flat_type(self);
         }
     }
 }
@@ -242,9 +222,10 @@ impl AlgorithmName for KuznyechikDec {
 
 impl Drop for KuznyechikDec {
     fn drop(&mut self) {
+        // SAFETY: the type satisfies the function safety conditions
         #[cfg(feature = "zeroize")]
         unsafe {
-            zeroize_flat_type(self)
+            zeroize_flat_type(self);
         }
     }
 }
