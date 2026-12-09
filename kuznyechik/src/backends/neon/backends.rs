@@ -37,31 +37,31 @@ unsafe fn sub_bytes(block: uint8x16_t, sbox: &[u8; 256]) -> uint8x16_t {
 
     //Split the sbox table into four parts
     let sbox_part1 = uint8x16x4_t(
-        vld1q_u8(&sbox[0] as *const u8),
-        vld1q_u8(&sbox[16] as *const u8),
-        vld1q_u8(&sbox[32] as *const u8),
-        vld1q_u8(&sbox[48] as *const u8),
+        vld1q_u8(&sbox[0]),
+        vld1q_u8(&sbox[16]),
+        vld1q_u8(&sbox[32]),
+        vld1q_u8(&sbox[48]),
     );
 
     let sbox_part2 = uint8x16x4_t(
-        vld1q_u8(&sbox[64] as *const u8),
-        vld1q_u8(&sbox[80] as *const u8),
-        vld1q_u8(&sbox[96] as *const u8),
-        vld1q_u8(&sbox[112] as *const u8),
+        vld1q_u8(&sbox[64]),
+        vld1q_u8(&sbox[80]),
+        vld1q_u8(&sbox[96]),
+        vld1q_u8(&sbox[112]),
     );
 
     let sbox_part3 = uint8x16x4_t(
-        vld1q_u8(&sbox[128] as *const u8),
-        vld1q_u8(&sbox[144] as *const u8),
-        vld1q_u8(&sbox[160] as *const u8),
-        vld1q_u8(&sbox[176] as *const u8),
+        vld1q_u8(&sbox[128]),
+        vld1q_u8(&sbox[144]),
+        vld1q_u8(&sbox[160]),
+        vld1q_u8(&sbox[176]),
     );
 
     let sbox_part4 = uint8x16x4_t(
-        vld1q_u8(&sbox[192] as *const u8),
-        vld1q_u8(&sbox[208] as *const u8),
-        vld1q_u8(&sbox[224] as *const u8),
-        vld1q_u8(&sbox[240] as *const u8),
+        vld1q_u8(&sbox[192]),
+        vld1q_u8(&sbox[208]),
+        vld1q_u8(&sbox[224]),
+        vld1q_u8(&sbox[240]),
     );
 
     // Indexing each part of the sbox table
