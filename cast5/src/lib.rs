@@ -36,7 +36,6 @@
 )]
 #![deny(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
 
 pub use cipher;
 
@@ -79,14 +78,12 @@ impl Cast5 {
     }
 
     /// Implements the key schedule according to RFC 2144 2.4.
-    /// https://tools.ietf.org/html/rfc2144#section-2.4
+    /// <https://tools.ietf.org/html/rfc2144#section-2.4>
     fn key_schedule(&mut self, key: &[u8]) {
-        let mut x = [
-            u32::from_be_bytes(key[0..4].try_into().unwrap()),
-            u32::from_be_bytes(key[4..8].try_into().unwrap()),
-            u32::from_be_bytes(key[8..12].try_into().unwrap()),
-            u32::from_be_bytes(key[12..16].try_into().unwrap()),
-        ];
+        let (chunks, tail) = key.as_chunks();
+        assert!(tail.is_empty());
+
+        let mut x = core::array::from_fn(|i| u32::from_be_bytes(chunks[i]));
 
         let mut z = [0u32; 4];
         let mut k = [0u32; 16];
@@ -136,7 +133,7 @@ impl KeySizeUser for Cast5 {
 
 impl KeyInit for Cast5 {
     fn new(key: &Key<Self>) -> Self {
-        Self::new_from_slice(key).unwrap()
+        Self::new_from_slice(key).expect("key has supported size")
     }
 
     fn new_from_slice(key: &[u8]) -> Result<Self, InvalidLength> {
@@ -169,7 +166,7 @@ impl ParBlocksSizeUser for Cast5 {
 impl BlockCipherEncrypt for Cast5 {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -181,9 +178,12 @@ impl BlockCipherEncBackend for Cast5 {
 
         // (L0,R0) <-- (m1...m64). (Split the plaintext into left and
         // right 32-bit halves L0 = m1...m32 and R0 = m33...m64.)
-        let b = block.get_in();
-        let l = u32::from_be_bytes(b[0..4].try_into().unwrap());
-        let r = u32::from_be_bytes(b[4..8].try_into().unwrap());
+        let (src_chunks, tail) = block.get_in().as_chunks();
+        assert!(tail.is_empty());
+
+        let l = u32::from_be_bytes(src_chunks[0]);
+        let r = u32::from_be_bytes(src_chunks[1]);
+
         // (16 rounds) for i from 1 to 16, compute Li and Ri as follows:
         //   Li = Ri-1;
         //   Ri = Li-1 ^ f(Ri-1,Kmi,Kri), where f is defined in Section 2.2
@@ -218,16 +218,18 @@ impl BlockCipherEncBackend for Cast5 {
 
         // c1...c64 <-- (R16,L16).  (Exchange final blocks L16, R16 and
         // concatenate to form the ciphertext.)
-        let block = block.get_out();
-        block[0..4].copy_from_slice(&r.to_be_bytes());
-        block[4..8].copy_from_slice(&l.to_be_bytes());
+        let (dst_chunks, tail) = block.get_out().as_chunks_mut();
+        assert!(tail.is_empty());
+
+        dst_chunks[0] = r.to_be_bytes();
+        dst_chunks[1] = l.to_be_bytes();
     }
 }
 
 impl BlockCipherDecrypt for Cast5 {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -237,9 +239,11 @@ impl BlockCipherDecBackend for Cast5 {
         let masking = self.masking;
         let rotate = self.rotate;
 
-        let b = block.get_in();
-        let l = u32::from_be_bytes(b[0..4].try_into().unwrap());
-        let r = u32::from_be_bytes(b[4..8].try_into().unwrap());
+        let (src_chunks, tail) = block.get_in().as_chunks();
+        assert!(tail.is_empty());
+
+        let l = u32::from_be_bytes(src_chunks[0]);
+        let r = u32::from_be_bytes(src_chunks[1]);
 
         let (l, r) = if self.small_key {
             (l, r)
@@ -263,9 +267,11 @@ impl BlockCipherDecBackend for Cast5 {
         let (l, r) = (r, l ^ f2!(r, masking[1], rotate[1]));
         let (l, r) = (r, l ^ f1!(r, masking[0], rotate[0]));
 
-        let block = block.get_out();
-        block[0..4].copy_from_slice(&r.to_be_bytes());
-        block[4..8].copy_from_slice(&l.to_be_bytes());
+        let (dst_chunks, tail) = block.get_out().as_chunks_mut();
+        assert!(tail.is_empty());
+
+        dst_chunks[0] = r.to_be_bytes();
+        dst_chunks[1] = l.to_be_bytes();
     }
 }
 

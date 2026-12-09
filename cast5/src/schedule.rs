@@ -7,7 +7,7 @@ macro_rules! get_i {
 }
 
 #[inline]
-pub fn key_schedule(x: &mut [u32], z: &mut [u32], k: &mut [u32]) {
+pub fn key_schedule(x: &mut [u32; 4], z: &mut [u32; 4], k: &mut [u32; 16]) {
     z[0] = x[0]
         ^ S5[get_i!(x, 13)]
         ^ S6[get_i!(x, 15)]
