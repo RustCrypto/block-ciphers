@@ -101,16 +101,18 @@ impl<KeySize: ArraySize, const RK: usize> ParBlocksSizeUser for Camellia<KeySize
 impl<KeySize: ArraySize, const RK: usize> BlockCipherEncrypt for Camellia<KeySize, RK> {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
 impl<KeySize: ArraySize, const RK: usize> BlockCipherEncBackend for Camellia<KeySize, RK> {
     #[inline]
     fn encrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-        let b = block.get_in();
-        let mut d1 = u64::from_be_bytes(b[0..8].try_into().unwrap());
-        let mut d2 = u64::from_be_bytes(b[8..16].try_into().unwrap());
+        let (src_chunks, tail) = block.get_in().as_chunks();
+        assert!(tail.is_empty());
+
+        let mut d1 = u64::from_be_bytes(src_chunks[0]);
+        let mut d2 = u64::from_be_bytes(src_chunks[1]);
 
         d1 ^= self.k[0];
         d2 ^= self.k[1];
@@ -129,25 +131,29 @@ impl<KeySize: ArraySize, const RK: usize> BlockCipherEncBackend for Camellia<Key
         d2 ^= self.k[RK - 2];
         d1 ^= self.k[RK - 1];
 
-        let (b1, b2) = block.get_out().split_at_mut(8);
-        b1.copy_from_slice(&d2.to_be_bytes());
-        b2.copy_from_slice(&d1.to_be_bytes());
+        let (dst_chunks, tail) = block.get_out().as_chunks_mut();
+        assert!(tail.is_empty());
+
+        dst_chunks[0] = d2.to_be_bytes();
+        dst_chunks[1] = d1.to_be_bytes();
     }
 }
 
 impl<KeySize: ArraySize, const RK: usize> BlockCipherDecrypt for Camellia<KeySize, RK> {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
 impl<KeySize: ArraySize, const RK: usize> BlockCipherDecBackend for Camellia<KeySize, RK> {
     #[inline]
     fn decrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-        let b = block.get_in();
-        let mut d1 = u64::from_be_bytes(b[0..8].try_into().unwrap());
-        let mut d2 = u64::from_be_bytes(b[8..16].try_into().unwrap());
+        let (src_chunks, tail) = block.get_in().as_chunks();
+        assert!(tail.is_empty());
+
+        let mut d1 = u64::from_be_bytes(src_chunks[0]);
+        let mut d2 = u64::from_be_bytes(src_chunks[1]);
 
         d2 ^= self.k[RK - 1];
         d1 ^= self.k[RK - 2];
@@ -166,9 +172,11 @@ impl<KeySize: ArraySize, const RK: usize> BlockCipherDecBackend for Camellia<Key
         d1 ^= self.k[1];
         d2 ^= self.k[0];
 
-        let (b1, b2) = block.get_out().split_at_mut(8);
-        b1.copy_from_slice(&d2.to_be_bytes());
-        b2.copy_from_slice(&d1.to_be_bytes());
+        let (dst_chunks, tail) = block.get_out().as_chunks_mut();
+        assert!(tail.is_empty());
+
+        dst_chunks[0] = d2.to_be_bytes();
+        dst_chunks[1] = d1.to_be_bytes();
     }
 }
 

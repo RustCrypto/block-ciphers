@@ -1,4 +1,5 @@
 #![feature(test)]
+#![allow(missing_docs)]
 extern crate test;
 
 use camellia::{Camellia128, Camellia192, Camellia256};

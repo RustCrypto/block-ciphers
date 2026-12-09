@@ -16,13 +16,18 @@ pub(crate) fn f(input: u64, key: u64) -> u64 {
     z1 ^ z2 ^ z3 ^ z4 ^ z5 ^ z6 ^ z7 ^ z8
 }
 
+/// Split `u64` into two `u32`
+fn split(v: u64) -> (u32, u32) {
+    (
+        u32::try_from(v >> 32).expect("value fits into u32"),
+        u32::try_from(v & 0xffff_ffff).expect("value fits into u32"),
+    )
+}
+
 /// FL-function of component of Camellia defined in RFC 3713.
 pub(crate) fn fl(input: u64, key: u64) -> u64 {
-    let mut x1 = u32::try_from(input >> 32).unwrap();
-    let mut x2 = u32::try_from(input & 0xffff_ffff).unwrap();
-
-    let k1 = u32::try_from(key >> 32).unwrap();
-    let k2 = u32::try_from(key & 0xffff_ffff).unwrap();
+    let (mut x1, mut x2) = split(input);
+    let (k1, k2) = split(key);
 
     x2 ^= (x1 & k1).rotate_left(1);
     x1 ^= x2 | k2;
@@ -32,11 +37,8 @@ pub(crate) fn fl(input: u64, key: u64) -> u64 {
 
 /// FLINV-function of component of Camellia defined in RFC 3713.
 pub(crate) fn flinv(input: u64, key: u64) -> u64 {
-    let mut y1 = u32::try_from(input >> 32).unwrap();
-    let mut y2 = u32::try_from(input & 0xffff_ffff).unwrap();
-
-    let k1 = u32::try_from(key >> 32).unwrap();
-    let k2 = u32::try_from(key & 0xffff_ffff).unwrap();
+    let (mut y1, mut y2) = split(input);
+    let (k1, k2) = split(key);
 
     y1 ^= y2 | k2;
     y2 ^= (y1 & k1).rotate_left(1);
