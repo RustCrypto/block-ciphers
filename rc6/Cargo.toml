@@ -16,6 +16,7 @@ cipher = { version = "0.5", features = ["zeroize"] }
 
 [dev-dependencies]
 cipher = { version = "0.5", features = ["dev"] }
+hex-literal = "1"
 
 [features]
 zeroize = []

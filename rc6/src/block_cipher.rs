@@ -104,7 +104,7 @@ where
     KeyAsWordsSize<W, B>: ArraySize,
 {
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(&RC6EncryptBackend { enc_dec: self })
+        f.call(&RC6EncryptBackend { enc_dec: self });
     }
 }
 
@@ -188,7 +188,7 @@ where
     #[inline(always)]
     fn encrypt_block(&self, block: InOut<'_, '_, Block<Self>>) {
         let backend = self.enc_dec;
-        backend.encrypt(block)
+        backend.encrypt(block);
     }
 }
 
@@ -217,7 +217,7 @@ where
     KeyAsWordsSize<W, B>: ArraySize,
 {
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(&RC6DecryptBackend { enc_dec: self })
+        f.call(&RC6DecryptBackend { enc_dec: self });
     }
 }
 
@@ -301,7 +301,7 @@ where
     #[inline(always)]
     fn decrypt_block(&self, block: InOut<'_, '_, Block<Self>>) {
         let backend = self.enc_dec;
-        backend.decrypt(block)
+        backend.decrypt(block);
     }
 }
 
@@ -331,7 +331,11 @@ where
     }
 }
 
+/// RC6-8/12/4
 pub type RC6_8_12_4 = RC6<u8, U12, U4>;
+/// RC6-16/16/8
 pub type RC6_16_16_8 = RC6<u16, U16, U8>;
+/// RC6-32/20/16
 pub type RC6_32_20_16 = RC6<u32, U20, U16>;
+/// RC6-64/24/24
 pub type RC6_64_24_24 = RC6<u64, U24, U24>;
