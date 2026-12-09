@@ -37,7 +37,7 @@ impl ParBlocksSizeUser for BeltBlock {
 impl BlockCipherEncrypt for BeltBlock {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -58,7 +58,7 @@ impl BlockCipherEncBackend for BeltBlock {
 impl BlockCipherDecrypt for BeltBlock {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -82,7 +82,7 @@ impl BlockCipherDecBackend for BeltBlock {
             // 5.3) a ← a ⊟ G₁₃(b ⊞ 𝑘[7i-2])
             a -= g13(b + key_idx(key, i, 2));
             // 5.4) e ← G₂₁(b ⊞ c ⊞ 𝑘[7i-3]) ⊕ ⟨i⟩₃₂
-            let e = g21(b + c + key_idx(key, i, 3)) ^ Wrapping(i as u32);
+            let e = g21(b + c + key_idx(key, i, 3)) ^ Wrapping(u32::from(i));
             // 5.5) b ← b ⊞ e
             b += e;
             // 5.6) c ← c ⊟ e
@@ -105,6 +105,12 @@ impl BlockCipherDecBackend for BeltBlock {
         // 6) 𝑋 ← c ‖ a ‖ d ‖ b
         let x = [c.0, a.0, d.0, b.0];
         *block_out = from_u32(&x).into();
+    }
+}
+
+impl fmt::Debug for BeltBlock {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("BeltBlock { ... }")
     }
 }
 

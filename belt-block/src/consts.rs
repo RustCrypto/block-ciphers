@@ -173,7 +173,7 @@ mod tests {
         for r in (5..32).step_by(8) {
             let mut h: [u32; 256] = [0u32; 256];
             for x in 0..256 {
-                let mut y: u32 = H[x] as u32;
+                let mut y = u32::from(H[x]);
                 y = y.rotate_left(r);
                 h[x] = y;
             }
