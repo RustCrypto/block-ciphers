@@ -12,6 +12,7 @@ use cipher::zeroize::{Zeroize, ZeroizeOnDrop};
 
 /// BelT block cipher.
 #[derive(Clone)]
+#[allow(clippy::doc_markdown)]
 pub struct BeltBlock {
     key: [u32; 8],
 }

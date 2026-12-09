@@ -19,7 +19,6 @@
 )]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![forbid(unsafe_code)]
-#![allow(clippy::doc_markdown)]
 
 #[cfg(feature = "cipher")]
 pub use cipher;
@@ -59,9 +58,9 @@ fn key_idx(key: &[u32; 8], i: u8, delta: usize) -> Wrapping<u32> {
     Wrapping(key[(7 * usize::from(i) - delta - 1) % 8])
 }
 
-/// Raw BelT block encryption function used for implementation of
-/// higher-level algorithms.
+/// Raw BelT block encryption function used for implementation of higher-level algorithms.
 #[inline(always)]
+#[allow(clippy::doc_markdown)]
 #[must_use]
 pub fn belt_block_raw(x: [u32; 4], key: &[u32; 8]) -> [u32; 4] {
     let mut a = Wrapping(x[0]);
@@ -168,7 +167,7 @@ pub fn belt_wblock_dec(data: &mut [u8], key: &[u32; 8]) -> Result<(), InvalidLen
 #[derive(Debug, Copy, Clone)]
 pub struct InvalidLengthError;
 
-/// Helper function for transforming BelT keys and blocks from a byte array
+/// Helper function for transforming keys and blocks from a byte array
 /// to an array of `u32`s.
 ///
 /// # Panics
