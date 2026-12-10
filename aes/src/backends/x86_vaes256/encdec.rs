@@ -15,9 +15,11 @@ type BatchBlocks<ParBlocks> = Array<__m256i, Quot<ParBlocks, U2>>;
 #[inline]
 #[target_feature(enable = "avx2")]
 pub(super) fn broadcast_keys<const RK: usize>(keys: &RoundKeys<RK>) -> RoundKeys2<RK> {
+    // Intentionally avoid `array::map` due to inlining/optimization issues with
+    // `#[target_feature]` closures under multiple codegen units.
     let mut out = [_mm256_setzero_si256(); RK];
-    for (dst, &src) in out.iter_mut().zip(keys.iter()) {
-        *dst = _mm256_broadcastsi128_si256(src);
+    for i in 0..RK {
+        out[i] = _mm256_broadcastsi128_si256(keys[i]);
     }
     out
 }
@@ -91,16 +93,16 @@ where
     ParBlocks: ArraySize + Div<U2>,
     Quot<ParBlocks, U2>: ArraySize,
 {
-    const { assert!(ParBlocks::USIZE % 2 == 0) }
-
-    let in_ptr: *const __m256i = blocks.as_ptr().cast();
-    // SAFETY: `__m256i` is valid when zero-initialized.
-    let mut out: BatchBlocks<ParBlocks> = unsafe { core::mem::zeroed() };
-    for (i, dst) in out.iter_mut().enumerate() {
-        // SAFETY: `i < ParBlocks / 2` so `in_ptr.add(i)` is in bounds; unaligned load.
-        *dst = unsafe { _mm256_loadu_si256(in_ptr.add(i)) };
+    const {
+        assert!(ParBlocks::USIZE % 2 == 0);
+        assert!(size_of::<Array<Block, ParBlocks>>() == size_of::<BatchBlocks<ParBlocks>>());
     }
-    out
+
+    // SAFETY: sizes of `Array<Block, ParBlocks>` and `BatchBlocks<ParBlocks>` are equal,
+    // `__m256i` accepts any bit pattern, and `transmute_copy` performs an unaligned read.
+    // Intentionally avoid `Array::from_fn` due to inlining/optimization issues with
+    // `#[target_feature]` closures under multiple codegen units.
+    unsafe { core::mem::transmute_copy(blocks) }
 }
 
 #[inline]

@@ -15,9 +15,11 @@ type BatchBlocks<ParBlocks> = Array<__m512i, Quot<ParBlocks, U4>>;
 #[inline]
 #[target_feature(enable = "avx512f")]
 pub(super) fn broadcast_keys<const RK: usize>(keys: &RoundKeys<RK>) -> RoundKeys4<RK> {
+    // Intentionally avoid `array::map` due to inlining/optimization issues with
+    // `#[target_feature]` closures under multiple codegen units.
     let mut out = [_mm512_setzero_si512(); RK];
-    for (dst, &src) in out.iter_mut().zip(keys.iter()) {
-        *dst = _mm512_broadcast_i32x4(src);
+    for i in 0..RK {
+        out[i] = _mm512_broadcast_i32x4(keys[i]);
     }
     out
 }
@@ -91,16 +93,16 @@ where
     ParBlocks: ArraySize + Div<U4>,
     Quot<ParBlocks, U4>: ArraySize,
 {
-    const { assert!(ParBlocks::USIZE % 4 == 0) }
-
-    let src_ptr: *const __m512i = blocks.as_ptr().cast();
-    // SAFETY: `__m512i` is valid when zero-initialized.
-    let mut out: BatchBlocks<ParBlocks> = unsafe { core::mem::zeroed() };
-    for (i, dst) in out.iter_mut().enumerate() {
-        // SAFETY: `i < ParBlocks / 4` so `src_ptr.add(i)` is in bounds; unaligned load.
-        *dst = unsafe { _mm512_loadu_si512(src_ptr.add(i)) };
+    const {
+        assert!(ParBlocks::USIZE % 4 == 0);
+        assert!(size_of::<Array<Block, ParBlocks>>() == size_of::<BatchBlocks<ParBlocks>>());
     }
-    out
+
+    // SAFETY: sizes of `Array<Block, ParBlocks>` and `BatchBlocks<ParBlocks>` are equal,
+    // `__m512i` accepts any bit pattern, and `transmute_copy` performs an unaligned read.
+    // Intentionally avoid `Array::from_fn` due to inlining/optimization issues with
+    // `#[target_feature]` closures under multiple codegen units.
+    unsafe { core::mem::transmute_copy(blocks) }
 }
 
 #[inline]
