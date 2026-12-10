@@ -15,8 +15,6 @@ type BatchBlocks<ParBlocks> = Array<__m512i, Quot<ParBlocks, U4>>;
 #[inline]
 #[target_feature(enable = "avx512f")]
 pub(super) fn broadcast_keys<const RK: usize>(keys: &RoundKeys<RK>) -> RoundKeys4<RK> {
-    // Intentionally avoid `array::map` due to inlining/optimization issues with
-    // `#[target_feature]` closures under multiple codegen units.
     let mut out = [_mm512_setzero_si512(); RK];
     for i in 0..RK {
         out[i] = _mm512_broadcast_i32x4(keys[i]);
@@ -100,8 +98,6 @@ where
 
     // SAFETY: sizes of `Array<Block, ParBlocks>` and `BatchBlocks<ParBlocks>` are equal,
     // `__m512i` accepts any bit pattern, and `transmute_copy` performs an unaligned read.
-    // Intentionally avoid `Array::from_fn` due to inlining/optimization issues with
-    // `#[target_feature]` closures under multiple codegen units.
     unsafe { core::mem::transmute_copy(blocks) }
 }
 
