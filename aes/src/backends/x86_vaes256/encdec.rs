@@ -15,7 +15,11 @@ type BatchBlocks<ParBlocks> = Array<__m256i, Quot<ParBlocks, U2>>;
 #[inline]
 #[target_feature(enable = "avx2")]
 pub(super) fn broadcast_keys<const RK: usize>(keys: &RoundKeys<RK>) -> RoundKeys2<RK> {
-    keys.map(|key| _mm256_broadcastsi128_si256(key))
+    let mut out = [_mm256_setzero_si256(); RK];
+    for (dst, &src) in out.iter_mut().zip(keys.iter()) {
+        *dst = _mm256_broadcastsi128_si256(src);
+    }
+    out
 }
 
 #[inline]
@@ -90,8 +94,13 @@ where
     const { assert!(ParBlocks::USIZE % 2 == 0) }
 
     let in_ptr: *const __m256i = blocks.as_ptr().cast();
-    // SAFETY: we use unaligned load instruction
-    Array::from_fn(|i| unsafe { _mm256_loadu_si256(in_ptr.add(i)) })
+    // SAFETY: `__m256i` is valid when zero-initialized.
+    let mut out: BatchBlocks<ParBlocks> = unsafe { core::mem::zeroed() };
+    for (i, dst) in out.iter_mut().enumerate() {
+        // SAFETY: `i < ParBlocks / 2` so `in_ptr.add(i)` is in bounds; unaligned load.
+        *dst = unsafe { _mm256_loadu_si256(in_ptr.add(i)) };
+    }
+    out
 }
 
 #[inline]

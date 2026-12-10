@@ -15,7 +15,11 @@ type BatchBlocks<ParBlocks> = Array<__m512i, Quot<ParBlocks, U4>>;
 #[inline]
 #[target_feature(enable = "avx512f")]
 pub(super) fn broadcast_keys<const RK: usize>(keys: &RoundKeys<RK>) -> RoundKeys4<RK> {
-    keys.map(|key| _mm512_broadcast_i32x4(key))
+    let mut out = [_mm512_setzero_si512(); RK];
+    for (dst, &src) in out.iter_mut().zip(keys.iter()) {
+        *dst = _mm512_broadcast_i32x4(src);
+    }
+    out
 }
 
 #[inline]
@@ -90,8 +94,13 @@ where
     const { assert!(ParBlocks::USIZE % 4 == 0) }
 
     let src_ptr: *const __m512i = blocks.as_ptr().cast();
-    // SAFETY: we use unaligned load instruction
-    Array::from_fn(|i| unsafe { _mm512_loadu_si512(src_ptr.add(i)) })
+    // SAFETY: `__m512i` is valid when zero-initialized.
+    let mut out: BatchBlocks<ParBlocks> = unsafe { core::mem::zeroed() };
+    for (i, dst) in out.iter_mut().enumerate() {
+        // SAFETY: `i < ParBlocks / 4` so `src_ptr.add(i)` is in bounds; unaligned load.
+        *dst = unsafe { _mm512_loadu_si512(src_ptr.add(i)) };
+    }
+    out
 }
 
 #[inline]
