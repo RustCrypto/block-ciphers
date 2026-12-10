@@ -15,6 +15,7 @@ type BatchBlocks<ParBlocks> = Array<__m256i, Quot<ParBlocks, U2>>;
 #[inline]
 #[target_feature(enable = "avx2")]
 pub(super) fn broadcast_keys<const RK: usize>(keys: &RoundKeys<RK>) -> RoundKeys2<RK> {
+    // We intentionally avoid `array::map` here due to optimization issues.
     let mut out = [_mm256_setzero_si256(); RK];
     for i in 0..RK {
         out[i] = _mm256_broadcastsi128_si256(keys[i]);
