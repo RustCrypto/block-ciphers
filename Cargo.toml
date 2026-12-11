@@ -21,7 +21,7 @@ members = [
     "speck-cipher",
     "twofish",
     "threefish",
-    "xtea",
+    "xtea", "kalyna",
 ]
 
 [profile.dev]
