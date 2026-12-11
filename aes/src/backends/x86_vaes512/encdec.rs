@@ -15,7 +15,13 @@ type BatchBlocks<ParBlocks> = Array<__m512i, Quot<ParBlocks, U4>>;
 #[inline]
 #[target_feature(enable = "avx512f")]
 pub(super) fn broadcast_keys<const RK: usize>(keys: &RoundKeys<RK>) -> RoundKeys4<RK> {
-    keys.map(|key| _mm512_broadcast_i32x4(key))
+    // We intentionally avoid `array::map` here due to optimization issues,
+    // see: https://github.com/rust-lang/rust/issues/167410
+    let mut out = [_mm512_setzero_si512(); RK];
+    for i in 0..RK {
+        out[i] = _mm512_broadcast_i32x4(keys[i]);
+    }
+    out
 }
 
 #[inline]
@@ -87,11 +93,14 @@ where
     ParBlocks: ArraySize + Div<U4>,
     Quot<ParBlocks, U4>: ArraySize,
 {
-    const { assert!(ParBlocks::USIZE % 4 == 0) }
+    const {
+        assert!(ParBlocks::USIZE % 4 == 0);
+        assert!(size_of::<Array<Block, ParBlocks>>() == size_of::<BatchBlocks<ParBlocks>>());
+    }
 
-    let src_ptr: *const __m512i = blocks.as_ptr().cast();
-    // SAFETY: we use unaligned load instruction
-    Array::from_fn(|i| unsafe { _mm512_loadu_si512(src_ptr.add(i)) })
+    // SAFETY: sizes of `Array<Block, ParBlocks>` and `BatchBlocks<ParBlocks>` are equal,
+    // `__m512i` accepts any bit pattern, and `transmute_copy` performs an unaligned read.
+    unsafe { core::mem::transmute_copy(blocks) }
 }
 
 #[inline]
