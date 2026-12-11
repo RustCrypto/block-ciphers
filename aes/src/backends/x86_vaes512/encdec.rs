@@ -15,7 +15,8 @@ type BatchBlocks<ParBlocks> = Array<__m512i, Quot<ParBlocks, U4>>;
 #[inline]
 #[target_feature(enable = "avx512f")]
 pub(super) fn broadcast_keys<const RK: usize>(keys: &RoundKeys<RK>) -> RoundKeys4<RK> {
-    // We intentionally avoid `array::map` here due to optimization issues.
+    // We intentionally avoid `array::map` here due to optimization issues,
+    // see: https://github.com/rust-lang/rust/issues/167410
     let mut out = [_mm512_setzero_si512(); RK];
     for i in 0..RK {
         out[i] = _mm512_broadcast_i32x4(keys[i]);
