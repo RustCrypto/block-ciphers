@@ -12,8 +12,8 @@ impl KeySizeUser for Aria256 {
 
 impl KeyInit for Aria256 {
     fn new(key: &Key<Self>) -> Self {
-        let kl = u128::from_be_bytes(key[0..16].try_into().unwrap());
-        let kr = u128::from_be_bytes(key[16..32].try_into().unwrap());
+        let kl = u128::from_be_bytes(key[0..16].try_into().expect("slice has correct length"));
+        let kr = u128::from_be_bytes(key[16..32].try_into().expect("slice has correct length"));
 
         let w0 = kl;
         let w1 = fo(w0 ^ C3) ^ kr;

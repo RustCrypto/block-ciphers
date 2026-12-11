@@ -14,9 +14,8 @@
     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg"
 )]
-#![deny(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
+#![deny(unsafe_code)]
 
 use cipher::{
     AlgorithmName, Array, BlockCipherDecBackend, BlockCipherDecClosure, BlockCipherDecrypt,
@@ -166,9 +165,10 @@ where
     ExpandedKeyTableSize<R>: ArraySize,
 {
     pub(crate) fn words_from_block(block: &Block<W>) -> (W, W) {
+        let (a, b) = block.split_at(W::Bytes::USIZE);
         // Block size is 2 * word::BYTES so the unwrap is safe
-        let a = W::from_le_bytes(block[..W::Bytes::USIZE].try_into().unwrap());
-        let b = W::from_le_bytes(block[W::Bytes::USIZE..].try_into().unwrap());
+        let a = W::from_le_bytes(a.try_into().expect("slice has correct size"));
+        let b = W::from_le_bytes(b.try_into().expect("slice has correct size"));
 
         (a, b)
     }
@@ -293,7 +293,7 @@ where
     KeyAsWordsSize<W, B>: ArraySize,
 {
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -334,7 +334,7 @@ where
             b = b.bitxor(a).rotate_left(a).wrapping_add(key[2 * i + 1]);
         }
 
-        Self::block_from_words(a, b, block.get_out())
+        Self::block_from_words(a, b, block.get_out());
     }
 }
 
@@ -363,7 +363,7 @@ where
     KeyAsWordsSize<W, B>: ArraySize,
 {
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -404,7 +404,7 @@ where
         b = b.wrapping_sub(key[1]);
         a = a.wrapping_sub(key[0]);
 
-        Self::block_from_words(a, b, block.get_out())
+        Self::block_from_words(a, b, block.get_out());
     }
 }
 
@@ -495,6 +495,6 @@ where
 {
     fn drop(&mut self) {
         #[cfg(feature = "zeroize")]
-        self.key_table.zeroize()
+        self.key_table.zeroize();
     }
 }

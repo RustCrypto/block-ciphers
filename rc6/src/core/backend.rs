@@ -14,6 +14,7 @@ use super::{
     Block, BlockSize, ExpandedKeyTable, ExpandedKeyTableSize, Key, KeyAsWords, KeyAsWordsSize, Word,
 };
 
+/// Generic implementation of the RC6 block cipher.
 pub struct RC6<W, R, B>
 where
     W: Word,

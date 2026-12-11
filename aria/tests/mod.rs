@@ -1,3 +1,4 @@
+//! Basic tests
 use aria::{Aria128, Aria192, Aria256};
 use cipher::{Array, BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 use hex_literal::hex;
@@ -9,7 +10,7 @@ fn test_rfc5794_a1() {
     let pt = hex!("00112233445566778899aabbccddeeff");
     let ct = hex!("d718fbd6ab644c739da95f3be6451778");
 
-    let c = Aria128::new_from_slice(&key).unwrap();
+    let c = Aria128::new_from_slice(&key).expect("`key` has correct size");
 
     let mut buf = Array::from(pt);
     c.encrypt_block(&mut buf);
@@ -25,7 +26,7 @@ fn test_rfc5794_a2() {
     let pt = hex!("00112233445566778899aabbccddeeff");
     let ct = hex!("26449c1805dbe7aa25a468ce263a9e79");
 
-    let c = Aria192::new_from_slice(&key).unwrap();
+    let c = Aria192::new_from_slice(&key).expect("`key` has correct size");
 
     let mut buf = Array::from(pt);
     c.encrypt_block(&mut buf);
@@ -41,7 +42,7 @@ fn test_rfc5794_a3() {
     let pt = hex!("00112233445566778899aabbccddeeff");
     let ct = hex!("f92bd7c79fb72e2f2b8f80c1972d24fc");
 
-    let c = Aria256::new_from_slice(&key).unwrap();
+    let c = Aria256::new_from_slice(&key).expect("`key` has correct size");
 
     let mut buf = Array::from(pt);
     c.encrypt_block(&mut buf);

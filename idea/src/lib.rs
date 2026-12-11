@@ -15,10 +15,8 @@
     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg"
 )]
-#![deny(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
-#![allow(clippy::many_single_char_names)]
+#![deny(unsafe_code)]
 
 pub use cipher;
 
@@ -34,8 +32,6 @@ use core::fmt;
 use cipher::zeroize::{Zeroize, ZeroizeOnDrop};
 
 mod consts;
-#[cfg(test)]
-mod tests;
 
 use consts::{FUYI, LENGTH_SUB_KEYS, MAXIM, ONE, ROUNDS};
 
@@ -96,11 +92,13 @@ impl Idea {
     }
 
     fn crypt(&self, mut block: InOut<'_, '_, Block<Self>>, sub_keys: &[u16; LENGTH_SUB_KEYS]) {
-        let b = block.get_in();
-        let mut x1 = u16::from_be_bytes(b[0..2].try_into().unwrap());
-        let mut x2 = u16::from_be_bytes(b[2..4].try_into().unwrap());
-        let mut x3 = u16::from_be_bytes(b[4..6].try_into().unwrap());
-        let mut x4 = u16::from_be_bytes(b[6..8].try_into().unwrap());
+        let (src_chunks, tail) = block.get_in().as_chunks();
+        assert!(tail.is_empty());
+
+        let mut x1 = u16::from_be_bytes(src_chunks[0]);
+        let mut x2 = u16::from_be_bytes(src_chunks[1]);
+        let mut x3 = u16::from_be_bytes(src_chunks[2]);
+        let mut x4 = u16::from_be_bytes(src_chunks[3]);
 
         for i in 0..ROUNDS {
             let j = i * 6;
@@ -125,13 +123,20 @@ impl Idea {
         let y3 = self.add(x2, sub_keys[50]);
         let y4 = self.mul(x4, sub_keys[51]);
 
-        let block = block.get_out();
-        block[0..2].copy_from_slice(&y1.to_be_bytes());
-        block[2..4].copy_from_slice(&y2.to_be_bytes());
-        block[4..6].copy_from_slice(&y3.to_be_bytes());
-        block[6..8].copy_from_slice(&y4.to_be_bytes());
+        let (dst_chunks, tail) = block.get_out().as_chunks_mut();
+        assert!(tail.is_empty());
+
+        dst_chunks[0] = y1.to_be_bytes();
+        dst_chunks[1] = y2.to_be_bytes();
+        dst_chunks[2] = y3.to_be_bytes();
+        dst_chunks[3] = y4.to_be_bytes();
     }
 
+    #[allow(
+        clippy::cast_possible_wrap,
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss
+    )]
     fn mul(&self, a: u16, b: u16) -> u16 {
         let x = u32::from(a);
         let y = u32::from(b);
@@ -156,6 +161,7 @@ impl Idea {
         ((u32::from(a) + u32::from(b)) & ONE) as u16
     }
 
+    #[allow(clippy::cast_possible_truncation)]
     fn mul_inv(&self, a: u16) -> u16 {
         if a <= 1 {
             a
@@ -211,7 +217,7 @@ impl ParBlocksSizeUser for Idea {
 impl BlockCipherEncrypt for Idea {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -225,7 +231,7 @@ impl BlockCipherEncBackend for Idea {
 impl BlockCipherDecrypt for Idea {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 

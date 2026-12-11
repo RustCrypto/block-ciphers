@@ -12,9 +12,9 @@ impl KeySizeUser for Aria192 {
 
 impl KeyInit for Aria192 {
     fn new(key: &Key<Self>) -> Self {
-        let kl = u128::from_be_bytes(key[0..16].try_into().unwrap());
-        let kr = u64::from_be_bytes(key[16..24].try_into().unwrap());
-        let kr = (kr as u128) << 64;
+        let kl = u128::from_be_bytes(key[0..16].try_into().expect("slice has correct length"));
+        let kr = u64::from_be_bytes(key[16..24].try_into().expect("slice has correct length"));
+        let kr = u128::from(kr) << 64;
 
         let w0 = kl;
         let w1 = fo(w0 ^ C2) ^ kr;

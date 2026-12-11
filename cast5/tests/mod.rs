@@ -1,9 +1,10 @@
+//! Basic tests
 use cast5::Cast5;
 use cipher::{Array, BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 use hex_literal::hex;
 
 /// Test vectors from RFC 2144 Appendix B.1
-/// https://tools.ietf.org/html/rfc2144#appendix-B.1
+/// <https://tools.ietf.org/html/rfc2144#appendix-B.1>
 #[test]
 fn rfc2144_b1() {
     let key128 = hex!("0123456712345678234567893456789A");
@@ -16,19 +17,19 @@ fn rfc2144_b1() {
 
     let mut buf = pt;
 
-    let c = Cast5::new_from_slice(&key128).unwrap();
+    let c = Cast5::new_from_slice(&key128).expect("key has correct size");
     c.encrypt_block(&mut buf);
     assert_eq!(buf, ct128);
     c.decrypt_block(&mut buf);
     assert_eq!(buf, pt);
 
-    let c = Cast5::new_from_slice(&key80).unwrap();
+    let c = Cast5::new_from_slice(&key80).expect("key has correct size");
     c.encrypt_block(&mut buf);
     assert_eq!(buf, ct80);
     c.decrypt_block(&mut buf);
     assert_eq!(buf, pt);
 
-    let c = Cast5::new_from_slice(&key40).unwrap();
+    let c = Cast5::new_from_slice(&key40).expect("key has correct size");
     c.encrypt_block(&mut buf);
     assert_eq!(buf, ct40);
     c.decrypt_block(&mut buf);
@@ -36,7 +37,7 @@ fn rfc2144_b1() {
 }
 
 /// Test based on RFC 2144 Appendix B.2
-/// https://tools.ietf.org/html/rfc2144#appendix-B.1
+/// <https://tools.ietf.org/html/rfc2144#appendix-B.1>
 #[test]
 fn full_maintenance_test() {
     let a = hex!("0123456712345678234567893456789A");
@@ -50,11 +51,11 @@ fn full_maintenance_test() {
     let (al, ar) = a.split_at(8);
     let (bl, br) = b.split_at(8);
 
-    let mut al = Array::try_from(al).unwrap();
-    let mut ar = Array::try_from(ar).unwrap();
+    let mut al = Array::try_from(al).expect("slice has correct size");
+    let mut ar = Array::try_from(ar).expect("slice has correct size");
 
-    let mut bl = Array::try_from(bl).unwrap();
-    let mut br = Array::try_from(br).unwrap();
+    let mut bl = Array::try_from(bl).expect("slice has correct size");
+    let mut br = Array::try_from(br).expect("slice has correct size");
 
     for _ in 0..count {
         let mut k = Array::from([0u8; 16]);
@@ -79,5 +80,5 @@ fn full_maintenance_test() {
 }
 
 // Test vectors from NESSIE:
-// https://www.cosic.esat.kuleuven.be/nessie/testvectors/bc/cast-128/Cast-128-128-64.verified.test-vectors
-cipher::block_cipher_test!(cast5, cast5::Cast5);
+// <https://www.cosic.esat.kuleuven.be/nessie/testvectors/bc/cast-128/Cast-128-128-64.verified.test-vectors>
+cipher::block_cipher_test!(cast5, Cast5);

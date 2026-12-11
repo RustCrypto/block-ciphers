@@ -34,9 +34,8 @@
     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg"
 )]
-#![deny(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
+#![deny(unsafe_code)]
 
 pub use cipher;
 
@@ -64,7 +63,7 @@ pub struct Cast6 {
 
 impl Cast6 {
     /// Implements the key schedule according to RFC 2612 2.4.
-    /// https://tools.ietf.org/html/rfc2612#section-2.4
+    /// <https://tools.ietf.org/html/rfc2612#section-2.4>
     fn key_schedule(&mut self, key: &[u8; 32]) {
         let mut kappa = to_u32s(key);
         for i in 0..12 {
@@ -119,7 +118,7 @@ macro_rules! f3 {
 }
 
 #[inline]
-fn forward_quad(beta: &mut [u32; 4], m: &[u32; 4], r: &[u8; 4]) {
+fn forward_quad(beta: &mut [u32; 4], m: &[u32; 4], r: [u8; 4]) {
     // Let "BETA <- Qi(BETA)" be short-hand notation for the following:
     //     C = C ^ f1(D, Kr0_(i), Km0_(i))
     //     B = B ^ f2(C, Kr1_(i), Km1_(i))
@@ -134,7 +133,7 @@ fn forward_quad(beta: &mut [u32; 4], m: &[u32; 4], r: &[u8; 4]) {
 }
 
 #[inline]
-fn reverse_quad(beta: &mut [u32; 4], m: &[u32; 4], r: &[u8; 4]) {
+fn reverse_quad(beta: &mut [u32; 4], m: &[u32; 4], r: [u8; 4]) {
     // Let "BETA <- QBARi(BETA)" be short-hand notation for the
     // following:
     //     D = D ^ f1(A, Kr3_(i), Km3_(i))
@@ -179,7 +178,7 @@ impl KeySizeUser for Cast6 {
 
 impl KeyInit for Cast6 {
     fn new(key: &Key<Self>) -> Self {
-        Self::new_from_slice(key).unwrap()
+        Self::new_from_slice(key).expect("key has supported size")
     }
 
     fn new_from_slice(key: &[u8]) -> Result<Self, InvalidLength> {
@@ -211,7 +210,7 @@ impl ParBlocksSizeUser for Cast6 {
 impl BlockCipherEncrypt for Cast6 {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -228,21 +227,21 @@ impl BlockCipherEncBackend for Cast6 {
 
         // for (i=0; i<6; i++)
         //     BETA <- Qi(BETA)
-        forward_quad(&mut beta, &masking[0], &rotate[0]);
-        forward_quad(&mut beta, &masking[1], &rotate[1]);
-        forward_quad(&mut beta, &masking[2], &rotate[2]);
-        forward_quad(&mut beta, &masking[3], &rotate[3]);
-        forward_quad(&mut beta, &masking[4], &rotate[4]);
-        forward_quad(&mut beta, &masking[5], &rotate[5]);
+        forward_quad(&mut beta, &masking[0], rotate[0]);
+        forward_quad(&mut beta, &masking[1], rotate[1]);
+        forward_quad(&mut beta, &masking[2], rotate[2]);
+        forward_quad(&mut beta, &masking[3], rotate[3]);
+        forward_quad(&mut beta, &masking[4], rotate[4]);
+        forward_quad(&mut beta, &masking[5], rotate[5]);
 
         // for (i=6; i<12; i++)
         //     BETA <- QBARi(BETA)
-        reverse_quad(&mut beta, &masking[6], &rotate[6]);
-        reverse_quad(&mut beta, &masking[7], &rotate[7]);
-        reverse_quad(&mut beta, &masking[8], &rotate[8]);
-        reverse_quad(&mut beta, &masking[9], &rotate[9]);
-        reverse_quad(&mut beta, &masking[10], &rotate[10]);
-        reverse_quad(&mut beta, &masking[11], &rotate[11]);
+        reverse_quad(&mut beta, &masking[6], rotate[6]);
+        reverse_quad(&mut beta, &masking[7], rotate[7]);
+        reverse_quad(&mut beta, &masking[8], rotate[8]);
+        reverse_quad(&mut beta, &masking[9], rotate[9]);
+        reverse_quad(&mut beta, &masking[10], rotate[10]);
+        reverse_quad(&mut beta, &masking[11], rotate[11]);
 
         // 128bits of ciphertext = BETA
         *block.get_out() = to_u8s::<16>(&beta).into();
@@ -252,7 +251,7 @@ impl BlockCipherEncBackend for Cast6 {
 impl BlockCipherDecrypt for Cast6 {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -264,19 +263,19 @@ impl BlockCipherDecBackend for Cast6 {
 
         let mut beta = to_u32s(block.get_in());
 
-        forward_quad(&mut beta, &masking[11], &rotate[11]);
-        forward_quad(&mut beta, &masking[10], &rotate[10]);
-        forward_quad(&mut beta, &masking[9], &rotate[9]);
-        forward_quad(&mut beta, &masking[8], &rotate[8]);
-        forward_quad(&mut beta, &masking[7], &rotate[7]);
-        forward_quad(&mut beta, &masking[6], &rotate[6]);
+        forward_quad(&mut beta, &masking[11], rotate[11]);
+        forward_quad(&mut beta, &masking[10], rotate[10]);
+        forward_quad(&mut beta, &masking[9], rotate[9]);
+        forward_quad(&mut beta, &masking[8], rotate[8]);
+        forward_quad(&mut beta, &masking[7], rotate[7]);
+        forward_quad(&mut beta, &masking[6], rotate[6]);
 
-        reverse_quad(&mut beta, &masking[5], &rotate[5]);
-        reverse_quad(&mut beta, &masking[4], &rotate[4]);
-        reverse_quad(&mut beta, &masking[3], &rotate[3]);
-        reverse_quad(&mut beta, &masking[2], &rotate[2]);
-        reverse_quad(&mut beta, &masking[1], &rotate[1]);
-        reverse_quad(&mut beta, &masking[0], &rotate[0]);
+        reverse_quad(&mut beta, &masking[5], rotate[5]);
+        reverse_quad(&mut beta, &masking[4], rotate[4]);
+        reverse_quad(&mut beta, &masking[3], rotate[3]);
+        reverse_quad(&mut beta, &masking[2], rotate[2]);
+        reverse_quad(&mut beta, &masking[1], rotate[1]);
+        reverse_quad(&mut beta, &masking[0], rotate[0]);
 
         *block.get_out() = to_u8s::<16>(&beta).into();
     }
@@ -308,19 +307,22 @@ impl Drop for Cast6 {
 impl ZeroizeOnDrop for Cast6 {}
 
 fn to_u32s<const N: usize>(src: &[u8]) -> [u32; N] {
-    assert_eq!(src.len(), 4 * N);
-    let mut res = [0u32; N];
-    for (chunk, dst) in src.chunks_exact(4).zip(res.iter_mut()) {
-        *dst = u32::from_be_bytes(chunk.try_into().unwrap());
-    }
-    res
+    let (chunks, tail) = src.as_chunks();
+    assert!(tail.is_empty());
+    assert_eq!(chunks.len(), N);
+
+    core::array::from_fn(|i| u32::from_be_bytes(chunks[i]))
 }
 
 fn to_u8s<const N: usize>(src: &[u32]) -> [u8; N] {
-    assert_eq!(4 * src.len(), N);
     let mut res = [0u8; N];
-    for (dst_chunk, src) in res.chunks_exact_mut(4).zip(src.iter()) {
-        dst_chunk.copy_from_slice(&src.to_be_bytes());
+
+    let (dst_chunks, tail) = res.as_chunks_mut();
+    assert_eq!(dst_chunks.len(), src.len());
+    assert!(tail.is_empty());
+
+    for (dst_chunk, src) in dst_chunks.iter_mut().zip(src) {
+        *dst_chunk = src.to_be_bytes();
     }
     res
 }

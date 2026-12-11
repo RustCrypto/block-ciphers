@@ -1,5 +1,5 @@
 //! Example vectors from STB 34.101.31 (2020):
-//! http://apmi.bsu.by/assets/files/std/belt-spec371.pdf
+//! <http://apmi.bsu.by/assets/files/std/belt-spec371.pdf>
 #[cfg(feature = "cipher")]
 use belt_block::{
     BeltBlock,
@@ -104,10 +104,10 @@ fn belt_wblock() {
     for (key, x, y) in tests {
         let k = to_u32(&key);
         let mut t = x.to_vec();
-        belt_wblock_enc(&mut t, &k).unwrap();
+        belt_wblock_enc(&mut t, &k).expect("`t` has correct length");
         assert_eq!(t, y);
-        belt_wblock_dec(&mut t, &k).unwrap();
-        assert_eq!(t, x)
+        belt_wblock_dec(&mut t, &k).expect("`t` has correct length");
+        assert_eq!(t, x);
     }
 
     // synthetic round-trip tests
@@ -116,10 +116,10 @@ fn belt_wblock() {
     for i in 32..x.len() {
         let mut t = x[..i].to_vec();
         for _ in 0..16 {
-            belt_wblock_enc(&mut t, &k).unwrap();
+            belt_wblock_enc(&mut t, &k).expect("`t` has correct length");
         }
         for _ in 0..16 {
-            belt_wblock_dec(&mut t, &k).unwrap();
+            belt_wblock_dec(&mut t, &k).expect("`t` has correct length");
         }
         assert_eq!(t, x[..i]);
     }
@@ -128,8 +128,11 @@ fn belt_wblock() {
 fn to_u32<const N: usize>(src: &[u8]) -> [u32; N] {
     assert_eq!(src.len(), 4 * N);
     let mut res = [0u32; N];
+    // TODO(MSRV-1.88): use `as_chunks`
     res.iter_mut()
         .zip(src.chunks_exact(4))
-        .for_each(|(dst, src)| *dst = u32::from_le_bytes(src.try_into().unwrap()));
+        .for_each(|(dst, src)| {
+            *dst = u32::from_le_bytes(src.try_into().expect("`src` has correct length"));
+        });
     res
 }

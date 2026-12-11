@@ -15,9 +15,8 @@
     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg"
 )]
-#![deny(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
+#![deny(unsafe_code)]
 
 pub use cipher;
 
@@ -43,12 +42,14 @@ pub struct Rc2 {
 
 impl Rc2 {
     /// Create a cipher with the specified effective key length
+    #[must_use]
     pub fn new_with_eff_key_len(key: &[u8], eff_key_len: usize) -> Self {
         Self {
             keys: Rc2::expand_key(key, eff_key_len),
         }
     }
 
+    #[allow(clippy::cast_possible_truncation)]
     fn expand_key(key: &[u8], t1: usize) -> [u16; 64] {
         let key_len = key.len();
 
@@ -74,7 +75,7 @@ impl Rc2 {
 
         let mut result: [u16; 64] = [0; 64];
         for i in 0..64 {
-            result[i] = (u16::from(key_buffer[2 * i + 1]) << 8) + u16::from(key_buffer[2 * i])
+            result[i] = (u16::from(key_buffer[2 * i + 1]) << 8) + u16::from(key_buffer[2 * i]);
         }
         result
     }
@@ -160,7 +161,7 @@ impl KeySizeUser for Rc2 {
 
 impl KeyInit for Rc2 {
     fn new(key: &Key<Self>) -> Self {
-        Self::new_from_slice(key).unwrap()
+        Self::new_from_slice(key).expect("key has supported size")
     }
 
     fn new_from_slice(key: &[u8]) -> Result<Self, InvalidLength> {
@@ -183,20 +184,16 @@ impl ParBlocksSizeUser for Rc2 {
 impl BlockCipherEncrypt for Rc2 {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
 impl BlockCipherEncBackend for Rc2 {
     #[inline]
     fn encrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-        let b = block.get_in();
-        let mut b = [
-            u16::from_le_bytes(b[0..2].try_into().unwrap()),
-            u16::from_le_bytes(b[2..4].try_into().unwrap()),
-            u16::from_le_bytes(b[4..6].try_into().unwrap()),
-            u16::from_le_bytes(b[6..8].try_into().unwrap()),
-        ];
+        let (src_chunks, tail) = block.get_in().as_chunks();
+        assert!(tail.is_empty());
+        let mut b = core::array::from_fn(|i| u16::from_le_bytes(src_chunks[i]));
 
         let mut j = 0;
 
@@ -207,31 +204,28 @@ impl BlockCipherEncBackend for Rc2 {
             }
         }
 
-        let block = block.get_out();
-        block[0..2].copy_from_slice(&b[0].to_le_bytes());
-        block[2..4].copy_from_slice(&b[1].to_le_bytes());
-        block[4..6].copy_from_slice(&b[2].to_le_bytes());
-        block[6..8].copy_from_slice(&b[3].to_le_bytes());
+        let (dst_chunks, tail) = block.get_out().as_chunks_mut();
+        assert!(tail.is_empty());
+        dst_chunks[0] = b[0].to_le_bytes();
+        dst_chunks[1] = b[1].to_le_bytes();
+        dst_chunks[2] = b[2].to_le_bytes();
+        dst_chunks[3] = b[3].to_le_bytes();
     }
 }
 
 impl BlockCipherDecrypt for Rc2 {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
 impl BlockCipherDecBackend for Rc2 {
     #[inline]
     fn decrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-        let b = block.get_in();
-        let mut b = [
-            u16::from_le_bytes(b[0..2].try_into().unwrap()),
-            u16::from_le_bytes(b[2..4].try_into().unwrap()),
-            u16::from_le_bytes(b[4..6].try_into().unwrap()),
-            u16::from_le_bytes(b[6..8].try_into().unwrap()),
-        ];
+        let (src_chunks, tail) = block.get_in().as_chunks();
+        assert!(tail.is_empty());
+        let mut b = core::array::from_fn(|i| u16::from_le_bytes(src_chunks[i]));
 
         let mut j = 63;
 
@@ -242,11 +236,12 @@ impl BlockCipherDecBackend for Rc2 {
             }
         }
 
-        let block = block.get_out();
-        block[0..2].copy_from_slice(&b[0].to_le_bytes());
-        block[2..4].copy_from_slice(&b[1].to_le_bytes());
-        block[4..6].copy_from_slice(&b[2].to_le_bytes());
-        block[6..8].copy_from_slice(&b[3].to_le_bytes());
+        let (dst_chunks, tail) = block.get_out().as_chunks_mut();
+        assert!(tail.is_empty());
+        dst_chunks[0] = b[0].to_le_bytes();
+        dst_chunks[1] = b[1].to_le_bytes();
+        dst_chunks[2] = b[2].to_le_bytes();
+        dst_chunks[3] = b[3].to_le_bytes();
     }
 }
 
