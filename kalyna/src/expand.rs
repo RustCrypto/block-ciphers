@@ -26,15 +26,15 @@ pub(crate) type Kalyna256KeyBlock = Array<u8, U32>;
 pub(crate) type Kalyna512KeyBlock = Array<u8, U64>;
 
 /// The 11 round keys of Kalyna-128.
-pub(crate) type Kalyna_128_128_RoundKeys = Array<Kalyna128KeyBlock, U11>;
+pub(crate) type Kalyna128_128roundKeys = Array<Kalyna128KeyBlock, U11>;
 
-pub(crate) type Kalyna_128_256_RoundKeys = Array<Kalyna128KeyBlock, U15>;
+pub(crate) type Kalyna128_256roundKeys = Array<Kalyna128KeyBlock, U15>;
 /// The 15 round keys of Kalyna-256.
-pub(crate) type Kalyna_256_256_RoundKeys = Array<Kalyna256KeyBlock, U15>;
+pub(crate) type Kalyna256_256roundKeys = Array<Kalyna256KeyBlock, U15>;
 
-pub(crate) type Kalyna_256_512_RoundKeys = Array<Kalyna256KeyBlock, U19>;
+pub(crate) type Kalyna256_512roundKeys = Array<Kalyna256KeyBlock, U19>;
 /// The 19 round keys of Kalyna-512.
-pub(crate) type Kalyna_512_512_RoundKeys = Array<Kalyna512KeyBlock, U19>;
+pub(crate) type Kalyna512_512roundKeys = Array<Kalyna512KeyBlock, U19>;
 
 /// Expands a key of size `K` into `L` round keys of size `J`.
 ///
@@ -54,7 +54,7 @@ pub(crate) fn expand_key<K: ArraySize, L: ArraySize, J: ArraySize>(
 /// schedule) from the key and the round key array.
 pub(crate) fn expand_intermediate_key<K: ArraySize, J: ArraySize>(
     key: &Array<u8, K>,
-    mut intermediate_key: &mut Array<u8, J>,
+    intermediate_key: &mut Array<u8, J>,
 ) {
     let k_len = key.len();
 
@@ -65,23 +65,23 @@ pub(crate) fn expand_intermediate_key<K: ArraySize, J: ArraySize>(
 
     intermediate_key[0] = key.len() as u8 / 8 + intermediate_key.len() as u8 / 8 + 1;
 
-    add_round_key_expand::<J>(&k_alpha, &mut intermediate_key);
+    add_round_key_expand::<J>(&k_alpha, intermediate_key);
 
-    sub_bytes::<J>(&mut intermediate_key);
-    shift_rows::<J>(&mut intermediate_key);
-    mix_columns::<J>(&mut intermediate_key);
+    sub_bytes::<J>(intermediate_key);
+    shift_rows::<J>(intermediate_key);
+    mix_columns::<J>(intermediate_key);
 
-    xor_round_key_expand::<J>(&k_omega, &mut intermediate_key);
+    xor_round_key_expand::<J>(&k_omega, intermediate_key);
 
-    sub_bytes::<J>(&mut intermediate_key);
-    shift_rows::<J>(&mut intermediate_key);
-    mix_columns::<J>(&mut intermediate_key);
+    sub_bytes::<J>(intermediate_key);
+    shift_rows::<J>(intermediate_key);
+    mix_columns::<J>(intermediate_key);
 
-    add_round_key_expand::<J>(&k_alpha, &mut intermediate_key);
+    add_round_key_expand::<J>(&k_alpha, intermediate_key);
 
-    sub_bytes::<J>(&mut intermediate_key);
-    shift_rows::<J>(&mut intermediate_key);
-    mix_columns::<J>(&mut intermediate_key);
+    sub_bytes::<J>(intermediate_key);
+    shift_rows::<J>(intermediate_key);
+    mix_columns::<J>(intermediate_key);
 }
 
 /// Computes the even-indexed round keys by transforming the key with
@@ -129,19 +129,19 @@ pub(crate) fn apply_even_round_transform<K: ArraySize, J: ArraySize>(
     let mut state = Array::<u8, J>::default();
     state.copy_from_slice(&key.as_slice()[0..round_key_len]);
 
-    add_round_key_expand::<J>(&kt_round, &mut state);
+    add_round_key_expand::<J>(kt_round, &mut state);
 
     sub_bytes::<J>(&mut state);
     shift_rows::<J>(&mut state);
     mix_columns::<J>(&mut state);
 
-    xor_round_key_expand::<J>(&kt_round, &mut state);
+    xor_round_key_expand::<J>(kt_round, &mut state);
 
     sub_bytes::<J>(&mut state);
     shift_rows::<J>(&mut state);
     mix_columns::<J>(&mut state);
 
-    add_round_key_expand::<J>(&kt_round, &mut state);
+    add_round_key_expand::<J>(kt_round, &mut state);
 
     state
 }
@@ -156,7 +156,7 @@ pub(crate) fn shift_left_words<B: ArraySize>(block: &mut Array<u8, B>) {
 /// Computes the odd-indexed round keys by rotating the preceding
 /// even-indexed key left by `round_key_len (in bits) / 4 + 24` bits or round_key_len (in bytes) / 4 + 3.
 pub(crate) fn expand_odd_round_keys<L: ArraySize, J: ArraySize>(
-    mut expanded_keys: &mut Array<Array<u8, J>, L>,
+    expanded_keys: &mut Array<Array<u8, J>, L>,
 ) {
     let round_key_len = expanded_keys[0].len();
     let nb_round = expanded_keys.len();
@@ -182,6 +182,6 @@ pub(crate) fn xor_round_key_expand<B: ArraySize>(key: &[u8], block: &mut Array<u
     let len = key.len();
     assert!(len == block.len());
     for i in 0..len {
-        block[i] = block[i] ^ key[i]
+        block[i] ^= key[i]
     }
 }

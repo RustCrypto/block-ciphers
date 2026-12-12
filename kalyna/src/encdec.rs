@@ -167,7 +167,7 @@ pub(crate) fn multiply_matrix<A: ArraySize>(block: &mut Array<u8, A>, matrix: [u
 pub fn gf_multiplication(mut a: u8, mut b: u8) -> u8 {
     let mut r = 0u8;
     for _ in 0..8 {
-        r ^= a & ((b & 1) as u8 * 0xFF);
+        r ^= a & ((b & 1) * 0xFF);
         a = xmul(a);
         b >>= 1;
     }
@@ -177,7 +177,7 @@ pub fn gf_multiplication(mut a: u8, mut b: u8) -> u8 {
 /// Multiplies an element of GF(2^8) by `x` (i.e. by 0x02), reducing
 /// modulo P(x) = x^8 + x^4 + x^3 + x^2 + 1 (0x11D).
 pub(crate) fn xmul(w: u8) -> u8 {
-    let mask = (w >> 7) as u8 * 0xFF;
+    let mask = (w >> 7) * 0xFF;
     (w << 1) ^ (mask & 0x1D)
 }
 
@@ -209,6 +209,6 @@ pub(crate) fn xor_round_key<A: ArraySize>(key: &Array<u8, A>, block: &mut Array<
     let len = key.len();
     assert!(len == block.len());
     for i in 0..len {
-        block[i] = block[i] ^ key[i]
+        block[i] ^= key[i]
     }
 }

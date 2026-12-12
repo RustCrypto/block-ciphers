@@ -175,7 +175,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "kalyna-cipher"
+name = "kalyna"
 version = "0.1.0"
 dependencies = [
  "cipher",

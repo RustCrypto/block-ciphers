@@ -1,5 +1,5 @@
 [package]
-name = "kalyna-cipher"
+name = "kalyna"
 version = "0.1.0"
 edition = "2024"
 description = "Kalyna block cipher algorithm"
