@@ -1,0 +1,63 @@
+name: kalyna
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/kalyna.yml"
+      - "kalyna/**"
+      - "Cargo.*"
+  push:
+    branches: master
+
+defaults:
+  run:
+    working-directory: kalyna
+
+env:
+  CARGO_INCREMENTAL: 0
+  RUSTFLAGS: "-Dwarnings"
+
+# Cancels CI jobs when new commits are pushed to a PR branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        prepare:
+          - msrv
+          - stable
+        target:
+          - thumbv7em-none-eabi
+          - wasm32-unknown-unknown
+    steps:
+      - uses: actions/checkout@v7
+      - uses: RustCrypto/actions/cargo-cache@master
+      - uses: RustCrypto/actions/prepare-lock-toolchain@master
+        with:
+          package: ${{ github.workflow }}
+          prepare: ${{ matrix.prepare }}
+          targets: ${{ matrix.target }}
+      - uses: RustCrypto/actions/cargo-hack-install@master
+      - run: cargo hack build --target ${{ matrix.target }} --each-feature
+
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        prepare:
+          - stable
+          - msrv
+          - minimal-versions
+    steps:
+      - uses: actions/checkout@v7
+      - uses: RustCrypto/actions/cargo-cache@master
+      - uses: RustCrypto/actions/prepare-lock-toolchain@master
+        with:
+          package: ${{ github.workflow }}
+          prepare: ${{ matrix.prepare }}
+      - uses: RustCrypto/actions/cargo-hack-install@master
+      - run: cargo hack test --feature-powerset
