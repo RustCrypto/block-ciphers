@@ -154,7 +154,7 @@ pub(crate) fn multiply_matrix<A: ArraySize>(block: &mut Array<u8, A>, matrix: [u
         for col in 0..block.len() / 8 {
             res = 0;
             for i in 0..8 {
-                res ^= gf_multiplication(matrix[8 * i + row], block[8 * col + i]);
+                res ^= GF_MULTIPLICATION[matrix[8 * i + row] as usize][block[8 * col + i] as usize];
             }
             new_block[8 * col + row] = res;
         }

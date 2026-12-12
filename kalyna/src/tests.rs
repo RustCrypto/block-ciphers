@@ -1,6 +1,8 @@
 //! Unit tests against the official Kalyna test vectors
 //! (specification <https://eprint.iacr.org/2015/650>, appendix B).
 
+use crate::consts::SBOXES_DEC;
+use crate::consts::SBOXES_ENC;
 use crate::encdec::*;
 use crate::expand::*;
 use cipher::{
@@ -24,6 +26,17 @@ impl BlockSizeUser for BlockSizeU32 {
 
 impl BlockSizeUser for BlockSizeU64 {
     type BlockSize = U64;
+}
+
+// COMPLIED SBOXES INV
+
+#[test]
+fn sboxes_dec() {
+    for i in 0..4 {
+        for j in 0..256 {
+            assert_eq!(j as u8, SBOXES_ENC[i][SBOXES_DEC[i][j] as usize])
+        }
+    }
 }
 
 // KEY EXPANSION TESTS
