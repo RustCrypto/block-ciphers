@@ -1,13 +1,12 @@
-#![allow(unsafe_op_in_unsafe_fn)]
-
+use super::fused_tables::{DEC_TABLE, ENC_TABLE, Table};
 use crate::{
-    Block, Key,
+    Block, BlockSize, Key,
     consts::{P, P_INV},
-    fused_tables::{DEC_TABLE, ENC_TABLE, Table},
     utils::KEYGEN,
 };
 use cipher::{
-    BlockCipherDecBackend, BlockCipherEncBackend, BlockSizeUser, ParBlocks, ParBlocksSizeUser,
+    BlockCipherDecBackend, BlockCipherDecClosure, BlockCipherDecrypt, BlockCipherEncBackend,
+    BlockCipherEncClosure, BlockCipherEncrypt, BlockSizeUser, ParBlocks, ParBlocksSizeUser,
     consts::{U4, U16},
     inout::InOut,
     typenum::Unsigned,
@@ -18,9 +17,66 @@ use core::arch::x86::*;
 #[cfg(target_arch = "x86_64")]
 use core::arch::x86_64::*;
 
-pub(super) type RoundKeys = [__m128i; 10];
+type RoundKeys = [__m128i; 10];
 
 type ParBlocksSize = U4;
+
+#[derive(Clone)]
+pub(crate) struct EncDecKeys {
+    enc: RoundKeys,
+    dec: RoundKeys,
+}
+
+#[derive(Clone)]
+pub(crate) struct EncKeys(RoundKeys);
+
+#[derive(Clone)]
+pub(crate) struct DecKeys(RoundKeys);
+
+impl EncKeys {
+    pub fn new(key: &Key) -> Self {
+        let rk = unsafe { expand_enc_keys(key) };
+        Self(rk)
+    }
+}
+
+impl From<EncKeys> for EncDecKeys {
+    fn from(enc: EncKeys) -> Self {
+        let dec = unsafe { inv_enc_keys(&enc.0) };
+        Self { dec, enc: enc.0 }
+    }
+}
+
+impl From<EncKeys> for DecKeys {
+    fn from(enc: EncKeys) -> Self {
+        let dec = unsafe { inv_enc_keys(&enc.0) };
+        Self(dec)
+    }
+}
+
+impl BlockCipherEncrypt for crate::Kuznyechik {
+    fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = BlockSize>) {
+        f.call(&EncBackend(&self.keys.enc));
+    }
+}
+
+impl BlockCipherDecrypt for crate::Kuznyechik {
+    fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = BlockSize>) {
+        f.call(&DecBackend(&self.keys.dec));
+    }
+}
+
+impl BlockCipherEncrypt for crate::KuznyechikEnc {
+    fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = BlockSize>) {
+        f.call(&EncBackend(&self.keys.0));
+    }
+}
+
+impl BlockCipherDecrypt for crate::KuznyechikDec {
+    fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = BlockSize>) {
+        f.call(&DecBackend(&self.keys.0));
+    }
+}
 
 #[rustfmt::skip]
 macro_rules! unroll_par {
@@ -32,8 +88,9 @@ macro_rules! unroll_par {
     };
 }
 
-#[inline(always)]
-unsafe fn sub_bytes(block: __m128i, sbox: &[u8; 256]) -> __m128i {
+#[inline]
+#[target_feature(enable = "sse2")]
+fn sub_bytes(block: __m128i, sbox: &[u8; 256]) -> __m128i {
     let t0 = _mm_extract_epi16(block, 0) as u16;
     let t1 = _mm_extract_epi16(block, 1) as u16;
     let t2 = _mm_extract_epi16(block, 2) as u16;
@@ -63,16 +120,19 @@ unsafe fn sub_bytes(block: __m128i, sbox: &[u8; 256]) -> __m128i {
     )
 }
 
-#[inline(always)]
-unsafe fn transform(block: __m128i, table: &Table) -> __m128i {
+#[inline]
+#[target_feature(enable = "sse2")]
+fn transform(block: __m128i, table: &Table) -> __m128i {
     macro_rules! get {
         ($table:expr, $ind:expr, $i:expr) => {{
             let idx = _mm_extract_epi16($ind, $i) as u16 as usize;
-            let p = $table.0.as_ptr().add(idx).cast();
-            // correct alignment of `p` is guaranteed since offset values
-            // are shifted by 4 bits left and the table is aligned to 16 bytes
-            debug_assert_eq!(p as usize % 16, 0);
-            _mm_load_si128(p)
+            unsafe {
+                let p = $table.0.as_ptr().add(idx).cast();
+                // correct alignment of `p` is guaranteed since offset values
+                // are shifted by 4 bits left and the table is aligned to 16 bytes
+                debug_assert_eq!(p as usize % 16, 0);
+                _mm_load_si128(p)
+            }
         }};
     }
 
@@ -109,61 +169,59 @@ unsafe fn transform(block: __m128i, table: &Table) -> __m128i {
     _mm_xor_si128(lt, rt)
 }
 
-pub(super) fn expand_enc_keys(key: &Key) -> RoundKeys {
+#[target_feature(enable = "sse2")]
+fn expand_enc_keys(key: &Key) -> RoundKeys {
     macro_rules! next_const {
-        ($i:expr) => {{
-            let p = KEYGEN.as_ptr() as *const __m128i;
-            // correct alignment of `p` is guaranteed since the table
-            // is aligned to 16 bytes
-            let p = p.add($i);
-            debug_assert_eq!(p as usize % 16, 0);
-            $i += 1;
-            _mm_load_si128(p)
-        }};
-    }
-
-    unsafe {
-        let mut enc_keys = [_mm_setzero_si128(); 10];
-
-        let pk: *const __m128i = key.as_ptr() as *const __m128i;
-        let mut k1 = _mm_loadu_si128(pk);
-        let mut k2 = _mm_loadu_si128(pk.add(1));
-        enc_keys[0] = k1;
-        enc_keys[1] = k2;
-
-        let mut cidx = 0;
-        for i in 1..5 {
-            for _ in 0..4 {
-                let mut t = _mm_xor_si128(k1, next_const!(cidx));
-                t = transform(t, &ENC_TABLE);
-                k2 = _mm_xor_si128(k2, t);
-
-                let mut t = _mm_xor_si128(k2, next_const!(cidx));
-                t = transform(t, &ENC_TABLE);
-                k1 = _mm_xor_si128(k1, t);
+        ($i:expr) => {
+            unsafe {
+                let p: *const __m128i = KEYGEN.as_ptr().cast();
+                // correct alignment of `p` is guaranteed since the table
+                // is aligned to 16 bytes
+                let p = p.add($i);
+                debug_assert_eq!(p as usize % 16, 0);
+                $i += 1;
+                _mm_load_si128(p)
             }
+        };
+    }
+    let mut enc_keys = [_mm_setzero_si128(); 10];
 
-            enc_keys[2 * i] = k1;
-            enc_keys[2 * i + 1] = k2;
+    let pk: *const __m128i = key.as_ptr().cast();
+    let (mut k1, mut k2) = unsafe { (_mm_loadu_si128(pk), _mm_loadu_si128(pk.add(1))) };
+    enc_keys[0] = k1;
+    enc_keys[1] = k2;
+
+    let mut cidx = 0;
+    for i in 1..5 {
+        for _ in 0..4 {
+            let mut t = _mm_xor_si128(k1, next_const!(cidx));
+            t = transform(t, &ENC_TABLE);
+            k2 = _mm_xor_si128(k2, t);
+
+            let mut t = _mm_xor_si128(k2, next_const!(cidx));
+            t = transform(t, &ENC_TABLE);
+            k1 = _mm_xor_si128(k1, t);
         }
 
-        enc_keys
+        enc_keys[2 * i] = k1;
+        enc_keys[2 * i + 1] = k2;
     }
+
+    enc_keys
 }
 
-pub(super) fn inv_enc_keys(enc_keys: &RoundKeys) -> RoundKeys {
-    unsafe {
-        let mut dec_keys = [_mm_setzero_si128(); 10];
+#[target_feature(enable = "sse2")]
+fn inv_enc_keys(enc_keys: &RoundKeys) -> RoundKeys {
+    let mut dec_keys = [_mm_setzero_si128(); 10];
 
-        dec_keys[0] = enc_keys[9];
-        for i in 1..9 {
-            let k = sub_bytes(enc_keys[i], &P);
-            dec_keys[9 - i] = transform(k, &DEC_TABLE);
-        }
-        dec_keys[9] = enc_keys[0];
-
-        dec_keys
+    dec_keys[0] = enc_keys[9];
+    for i in 1..9 {
+        let k = sub_bytes(enc_keys[i], &P);
+        dec_keys[9 - i] = transform(k, &DEC_TABLE);
     }
+    dec_keys[9] = enc_keys[0];
+
+    dec_keys
 }
 
 pub(crate) struct EncBackend<'a>(pub(crate) &'a RoundKeys);
@@ -182,14 +240,14 @@ impl BlockCipherEncBackend for EncBackend<'_> {
         let k = self.0;
         unsafe {
             let (in_ptr, out_ptr) = block.into_raw();
-            let mut b = _mm_loadu_si128(in_ptr as *const __m128i);
+            let mut b = _mm_loadu_si128(in_ptr.cast());
 
             for i in 0..9 {
                 b = _mm_xor_si128(b, k[i]);
                 b = transform(b, &ENC_TABLE);
             }
             b = _mm_xor_si128(b, k[9]);
-            _mm_storeu_si128(out_ptr as *mut __m128i, b);
+            _mm_storeu_si128(out_ptr.cast(), b);
         }
     }
 
@@ -198,8 +256,8 @@ impl BlockCipherEncBackend for EncBackend<'_> {
         let k = self.0;
         unsafe {
             let (in_ptr, out_ptr) = blocks.into_raw();
-            let in_ptr = in_ptr as *mut __m128i;
-            let out_ptr = out_ptr as *mut __m128i;
+            let in_ptr: *const __m128i = in_ptr.cast();
+            let out_ptr: *mut __m128i = out_ptr.cast();
 
             let mut blocks = [_mm_setzero_si128(); ParBlocksSize::USIZE];
             unroll_par! {
@@ -241,7 +299,7 @@ impl BlockCipherDecBackend for DecBackend<'_> {
         let k = self.0;
         unsafe {
             let (in_ptr, out_ptr) = block.into_raw();
-            let mut b = _mm_loadu_si128(in_ptr as *const __m128i);
+            let mut b = _mm_loadu_si128(in_ptr.cast());
 
             b = _mm_xor_si128(b, k[0]);
 
@@ -255,7 +313,7 @@ impl BlockCipherDecBackend for DecBackend<'_> {
             b = sub_bytes(b, &P_INV);
             b = _mm_xor_si128(b, k[9]);
 
-            _mm_storeu_si128(out_ptr as *mut __m128i, b)
+            _mm_storeu_si128(out_ptr.cast(), b);
         }
     }
 
@@ -264,8 +322,8 @@ impl BlockCipherDecBackend for DecBackend<'_> {
         let k = self.0;
         unsafe {
             let (in_ptr, out_ptr) = blocks.into_raw();
-            let in_ptr = in_ptr as *mut __m128i;
-            let out_ptr = out_ptr as *mut __m128i;
+            let in_ptr: *const __m128i = in_ptr.cast();
+            let out_ptr: *mut __m128i = out_ptr.cast();
 
             let mut blocks = [_mm_setzero_si128(); ParBlocksSize::USIZE];
             unroll_par! {
@@ -295,7 +353,7 @@ impl BlockCipherDecBackend for DecBackend<'_> {
                 i, {
                     let t = sub_bytes(blocks[i], &P_INV);
                     let t2 = _mm_xor_si128(t, k[9]);
-                    _mm_storeu_si128(out_ptr.add(i), t2)
+                    _mm_storeu_si128(out_ptr.add(i), t2);
                 }
             }
         }

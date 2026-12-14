@@ -1,7 +1,7 @@
+use super::super::fused_tables::{DEC_TABLE, ENC_TABLE, Table};
 use crate::{
     Block, Key,
     consts::{P, P_INV},
-    fused_tables::{DEC_TABLE, ENC_TABLE, Table},
     utils::KEYGEN,
 };
 use cipher::{

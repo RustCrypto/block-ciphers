@@ -66,17 +66,17 @@ impl Word for u8 {
 
     #[inline(always)]
     fn rotate_left(self, n: Self) -> Self {
-        u8::rotate_left(self, n as u32)
+        u8::rotate_left(self, u32::from(n))
     }
 
     #[inline(always)]
     fn rotate_right(self, n: Self) -> Self {
-        u8::rotate_right(self, n as u32)
+        u8::rotate_right(self, u32::from(n))
     }
 
     #[inline(always)]
     fn from_le_bytes(bytes: &Array<u8, Self::Bytes>) -> Self {
-        u8::from_le_bytes(bytes.as_slice().try_into().unwrap())
+        u8::from_le_bytes(bytes.0)
     }
 
     #[inline(always)]
@@ -117,17 +117,17 @@ impl Word for u16 {
 
     #[inline(always)]
     fn rotate_left(self, n: Self) -> Self {
-        u16::rotate_left(self, n as u32)
+        u16::rotate_left(self, u32::from(n))
     }
 
     #[inline(always)]
     fn rotate_right(self, n: Self) -> Self {
-        u16::rotate_right(self, n as u32)
+        u16::rotate_right(self, u32::from(n))
     }
 
     #[inline(always)]
     fn from_le_bytes(bytes: &Array<u8, Self::Bytes>) -> Self {
-        u16::from_le_bytes(bytes.as_slice().try_into().unwrap())
+        u16::from_le_bytes(bytes.0)
     }
 
     #[inline(always)]
@@ -178,7 +178,7 @@ impl Word for u32 {
 
     #[inline(always)]
     fn from_le_bytes(bytes: &Array<u8, Self::Bytes>) -> Self {
-        u32::from_le_bytes(bytes.as_slice().try_into().unwrap())
+        u32::from_le_bytes(bytes.0)
     }
 
     #[inline(always)]
@@ -219,19 +219,21 @@ impl Word for u64 {
 
     #[inline(always)]
     fn rotate_left(self, n: Self) -> Self {
-        let size = Self::BITS;
-        u64::rotate_left(self, (n % size as u64) as u32)
+        let size = Self::from(Self::BITS);
+        let r = u32::try_from(n % size).expect("the value is smaller than `Self::BITS`");
+        u64::rotate_left(self, r)
     }
 
     #[inline(always)]
     fn rotate_right(self, n: Self) -> Self {
-        let size = Self::BITS;
-        u64::rotate_right(self, (n % size as u64) as u32)
+        let size = Self::from(Self::BITS);
+        let r = u32::try_from(n % size).expect("the value is smaller than `Self::BITS`");
+        u64::rotate_right(self, r)
     }
 
     #[inline(always)]
     fn from_le_bytes(bytes: &Array<u8, Self::Bytes>) -> Self {
-        u64::from_le_bytes(bytes.as_slice().try_into().unwrap())
+        u64::from_le_bytes(bytes.0)
     }
 
     #[inline(always)]

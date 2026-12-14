@@ -5,7 +5,7 @@ fn diffuse(x: [u8; 16]) -> u128 {
     DIFFUSE_CONSTS
         .iter()
         .zip(x)
-        .map(|(a, b)| a * b as u128)
+        .map(|(a, b)| a * u128::from(b))
         .fold(0, |a, v| a ^ v)
 }
 
