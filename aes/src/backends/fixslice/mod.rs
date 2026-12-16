@@ -30,6 +30,11 @@ pub(super) use word::Word;
 
 type State<W> = [W; 8];
 
+// Reuse the single-block implementation for all input lengths in compact mode.
+#[cfg(aes_backend_soft = "compact")]
+pub(super) type NativeWord = MinWord;
+
+#[cfg(not(aes_backend_soft = "compact"))]
 cpubits::cpubits! {
     16 => {
         pub(super) type NativeWord = u16;
