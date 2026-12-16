@@ -22,18 +22,22 @@ fn lsx(block: &mut Block, key: &Block) {
         block[i] = P[block[i] as usize];
     }
     // l
+    let mut b = u128::from_le_bytes(block.0);
     for i in 0..16 {
-        block.0 = l_step(block.0, i);
+        b = l_step(b, i);
     }
+    block.0 = b.to_le_bytes();
 }
 
 #[inline(always)]
 fn lsx_inv(block: &mut Block, key: &Block) {
     x(block, key);
     // l_inv
+    let mut b = u128::from_le_bytes(block.0);
     for i in 0..16 {
-        block.0 = l_step(block.0, 15 - i);
+        b = l_step(b, 15 - i);
     }
+    block.0 = b.to_le_bytes();
     // s_inv
     for i in 0..16 {
         block[15 - i] = P_INV[block[15 - i] as usize];
@@ -41,7 +45,7 @@ fn lsx_inv(block: &mut Block, key: &Block) {
 }
 
 fn get_c(n: usize) -> Block {
-    KEYGEN[n].0.into()
+    KEYGEN[n].to_le_bytes().into()
 }
 
 fn f(k1: &mut Block, k2: &mut Block, n: usize) {

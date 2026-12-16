@@ -36,11 +36,6 @@ fn transform(block: u128, table: &Table) -> u128 {
 }
 
 pub(super) fn expand_enc_keys(key: &Key) -> RoundKeys {
-    #[inline(always)]
-    fn next_const(i: usize) -> u128 {
-        u128::from_le_bytes(KEYGEN[i].0)
-    }
-
     let mut enc_keys = [0; 10];
 
     let (key_chunks, tail) = key.as_chunks();
@@ -55,12 +50,12 @@ pub(super) fn expand_enc_keys(key: &Key) -> RoundKeys {
     let mut cidx = 0;
     for i in 1..5 {
         for _ in 0..4 {
-            let mut t = k1 ^ next_const(cidx);
+            let mut t = k1 ^ KEYGEN[cidx];
             cidx += 1;
             t = transform(t, &ENC_TABLE);
             k2 ^= t;
 
-            let mut t = k2 ^ next_const(cidx);
+            let mut t = k2 ^ KEYGEN[cidx];
             cidx += 1;
             t = transform(t, &ENC_TABLE);
             k1 ^= t;
