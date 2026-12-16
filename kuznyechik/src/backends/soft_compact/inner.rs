@@ -3,9 +3,7 @@ use crate::{
     consts::{P, P_INV},
     utils::{KEYGEN, l_step},
 };
-use cipher::{
-    BlockCipherDecBackend, BlockCipherEncBackend, BlockSizeUser, InOut, ParBlocksSizeUser, consts,
-};
+use cipher::InOut;
 
 pub(super) type RoundKeys = [Block; 10];
 
@@ -78,46 +76,22 @@ pub(super) fn expand(key: &Key) -> RoundKeys {
     keys
 }
 
-pub(crate) struct EncBackend<'a>(pub(crate) &'a RoundKeys);
-
-impl BlockSizeUser for EncBackend<'_> {
-    type BlockSize = consts::U16;
-}
-
-impl ParBlocksSizeUser for EncBackend<'_> {
-    type ParBlocksSize = consts::U1;
-}
-
-impl BlockCipherEncBackend for EncBackend<'_> {
-    #[inline]
-    fn encrypt_block(&self, mut block: InOut<'_, '_, Block>) {
-        let mut b = *block.get_in();
-        for i in 0..9 {
-            lsx(&mut b, &self.0[i]);
-        }
-        x(&mut b, &self.0[9]);
-        *block.get_out() = b;
+#[inline]
+pub(super) fn encrypt_block(rk: &RoundKeys, mut block: InOut<'_, '_, Block>) {
+    let mut b = *block.get_in();
+    for i in 0..9 {
+        lsx(&mut b, &rk[i]);
     }
+    x(&mut b, &rk[9]);
+    *block.get_out() = b;
 }
 
-pub(crate) struct DecBackend<'a>(pub(crate) &'a RoundKeys);
-
-impl BlockSizeUser for DecBackend<'_> {
-    type BlockSize = consts::U16;
-}
-
-impl ParBlocksSizeUser for DecBackend<'_> {
-    type ParBlocksSize = consts::U1;
-}
-
-impl BlockCipherDecBackend for DecBackend<'_> {
-    #[inline]
-    fn decrypt_block(&self, mut block: InOut<'_, '_, Block>) {
-        let mut b = *block.get_in();
-        for i in 0..9 {
-            lsx_inv(&mut b, &self.0[9 - i]);
-        }
-        x(&mut b, &self.0[0]);
-        *block.get_out() = b;
+#[inline]
+pub(super) fn decrypt_block(rk: &RoundKeys, mut block: InOut<'_, '_, Block>) {
+    let mut b = *block.get_in();
+    for i in 0..9 {
+        lsx_inv(&mut b, &rk[9 - i]);
     }
+    x(&mut b, &rk[0]);
+    *block.get_out() = b;
 }

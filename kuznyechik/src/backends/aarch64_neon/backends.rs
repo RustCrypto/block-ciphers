@@ -1,4 +1,10 @@
-#![allow(unsafe_op_in_unsafe_fn)]
+#![allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::cast_possible_wrap,
+    clippy::undocumented_unsafe_blocks,
+    unsafe_op_in_unsafe_fn
+)]
 use super::super::fused_tables::{DEC_TABLE, ENC_TABLE, Table};
 use crate::{
     Block, Key,

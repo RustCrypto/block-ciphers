@@ -1,11 +1,13 @@
-use crate::{BlockSize, Key};
+use crate::{Block, BlockSize, Key};
 use cipher::{
-    BlockCipherDecClosure, BlockCipherDecrypt, BlockCipherEncClosure, BlockCipherEncrypt,
+    BlockCipherDecBackend, BlockCipherDecClosure, BlockCipherDecrypt, BlockCipherEncBackend,
+    BlockCipherEncClosure, BlockCipherEncrypt, BlockSizeUser, InOut, ParBlocksSizeUser,
+    consts::{U1, U16},
 };
 
-mod backends;
+mod inner;
 
-use backends::{DecBackend, EncBackend, RoundKeys, expand};
+use inner::RoundKeys;
 
 #[derive(Clone)]
 pub(crate) struct EncDecKeys(RoundKeys);
@@ -28,30 +30,54 @@ impl From<EncKeys> for DecKeys {
 
 impl EncKeys {
     pub fn new(key: &Key) -> Self {
-        Self(expand(key))
+        Self(inner::expand(key))
     }
 }
 
 impl BlockCipherEncrypt for crate::Kuznyechik {
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = BlockSize>) {
-        f.call(&EncBackend(&self.keys.0));
+        f.call(&Backend(&self.keys.0));
     }
 }
 
 impl BlockCipherDecrypt for crate::Kuznyechik {
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = BlockSize>) {
-        f.call(&DecBackend(&self.keys.0));
+        f.call(&Backend(&self.keys.0));
     }
 }
 
 impl BlockCipherEncrypt for crate::KuznyechikEnc {
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = BlockSize>) {
-        f.call(&EncBackend(&self.keys.0));
+        f.call(&Backend(&self.keys.0));
     }
 }
 
 impl BlockCipherDecrypt for crate::KuznyechikDec {
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = BlockSize>) {
-        f.call(&DecBackend(&self.keys.0));
+        f.call(&Backend(&self.keys.0));
+    }
+}
+
+pub(crate) struct Backend<'a>(pub(crate) &'a RoundKeys);
+
+impl BlockSizeUser for Backend<'_> {
+    type BlockSize = U16;
+}
+
+impl ParBlocksSizeUser for Backend<'_> {
+    type ParBlocksSize = U1;
+}
+
+impl BlockCipherEncBackend for Backend<'_> {
+    #[inline]
+    fn encrypt_block(&self, block: InOut<'_, '_, Block>) {
+        inner::encrypt_block(self.0, block);
+    }
+}
+
+impl BlockCipherDecBackend for Backend<'_> {
+    #[inline]
+    fn decrypt_block(&self, block: InOut<'_, '_, Block>) {
+        inner::decrypt_block(self.0, block);
     }
 }

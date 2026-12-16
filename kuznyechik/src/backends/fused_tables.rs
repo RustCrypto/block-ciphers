@@ -1,14 +1,13 @@
 use crate::{
     consts,
     gft::{GFT_16, GFT_32, GFT_133, GFT_148, GFT_192, GFT_194, GFT_251},
-    utils::Align16,
 };
 
-pub(crate) type Table = Align16<[u8; 16 * 4096]>;
-pub(crate) static ENC_TABLE: Table = Align16(fused_enc_table());
-pub(crate) static DEC_TABLE: Table = Align16(fused_dec_table());
+pub(crate) type Table = [[u128; 256]; 16];
+pub(crate) static ENC_TABLE: Table = fused_enc_table();
+pub(crate) static DEC_TABLE: Table = fused_dec_table();
 
-const fn fused_enc_table() -> [u8; 16 * 4096] {
+const fn fused_enc_table() -> [[u128; 256]; 16] {
     let mut table = [0u8; 16 * 4096];
 
     let mut i = 0;
@@ -57,10 +56,13 @@ const fn fused_enc_table() -> [u8; 16 * 4096] {
         i += 1;
     }
 
-    table
+    // SAFETY: the table has the same size, any bit-pattern is valid for both types,
+    // and `transmute_copy` supports unaligned reads
+    // TODO: rewrite the table generation
+    unsafe { core::mem::transmute_copy(&table) }
 }
 
-const fn fused_dec_table() -> [u8; 16 * 4096] {
+const fn fused_dec_table() -> [[u128; 256]; 16] {
     let mut table = [0u8; 16 * 4096];
 
     let mut i = 0;
@@ -105,5 +107,9 @@ const fn fused_dec_table() -> [u8; 16 * 4096] {
         }
         i += 1;
     }
-    table
+
+    // SAFETY: the table has the same size, any bit-pattern is valid for both types,
+    // and `transmute_copy` supports unaligned reads
+    // TODO: rewrite the table generation
+    unsafe { core::mem::transmute_copy(&table) }
 }
