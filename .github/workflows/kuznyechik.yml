@@ -68,8 +68,8 @@ jobs:
           RUSTFLAGS: "-Dwarnings --cfg kuznyechik_force_soft --cfg kuznyechik_compact_soft"
         run: cargo hack test --feature-powerset
 
-  test-macos:
-    runs-on: macos-latest
+  test-arm:
+    runs-on: ubuntu-26.04-arm
     strategy:
       matrix:
         prepare:
@@ -82,5 +82,17 @@ jobs:
         with:
           package: ${{ github.workflow }}
           prepare: ${{ matrix.prepare }}
-      - run: cargo test --no-default-features
-      - run: cargo test --all-features
+      - uses: RustCrypto/actions/cargo-hack-install@master
+      - run: cargo hack test --feature-powerset
+      - env:
+          RUSTFLAGS: "-Dwarnings --cfg kuznyechik_force_soft"
+        run: cargo hack test --feature-powerset
+      - env:
+          RUSTFLAGS: "-Dwarnings --cfg kuznyechik_force_soft --cfg kuznyechik_compact_soft"
+        run: cargo hack test --feature-powerset
+
+      - name: Check Neon support by CPU
+        run: grep -m1 '^Features' /proc/cpuinfo | grep -qw asimd
+      - run: cargo hack test --feature-powerset
+        env:
+          RUSTFLAGS: "-Dwarnings -C target-feature=+neon"
