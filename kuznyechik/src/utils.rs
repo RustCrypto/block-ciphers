@@ -27,25 +27,23 @@ pub(crate) const fn l_step(mut msg: [u8; 16], i: usize) -> [u8; 16] {
     msg
 }
 
-#[repr(align(16))]
-#[derive(Clone, Copy)]
-pub(crate) struct Align16<T>(pub T);
-
 /// Constants used to generate round keys
-#[allow(clippy::cast_possible_truncation)]
-pub(crate) static KEYGEN: [Align16<[u8; 16]>; 32] = {
-    let mut res = [Align16([0u8; 16]); 32];
+pub(crate) static KEYGEN: [u128; 32] = {
+    let mut res = [0u128; 32];
     let mut n = 0;
     while n < res.len() {
         let mut block = [0u8; 16];
-        block[15] = (n + 1) as u8;
+        #[allow(clippy::cast_possible_truncation)]
+        {
+            block[15] = (n + 1) as u8;
+        }
 
         let mut i = 0;
         while i < 16 {
             block = l_step(block, i);
             i += 1;
         }
-        res[n].0 = block;
+        res[n] = u128::from_le_bytes(block);
         n += 1;
     }
     res
