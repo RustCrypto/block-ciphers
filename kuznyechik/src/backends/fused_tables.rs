@@ -1,4 +1,7 @@
-use crate::{consts, utils::l_step};
+use crate::{
+    consts,
+    utils::{l, l_inv},
+};
 
 pub(crate) type Table = [[u128; 256]; 16];
 
@@ -8,13 +11,8 @@ pub(crate) static ENC_TABLE: Table = {
     while i < 16 {
         let mut j = 0;
         while j < 256 {
-            let mut block = (consts::P[j] as u128) << (8 * i);
-            let mut n = 0;
-            while n < 16 {
-                block = l_step(block, n);
-                n += 1;
-            }
-            table[i][j] = block;
+            let block = (consts::P[j] as u128) << (8 * i);
+            table[i][j] = l(block);
             j += 1;
         }
         i += 1;
@@ -28,13 +26,8 @@ pub(crate) static DEC_TABLE: Table = {
     while i < 16 {
         let mut j = 0;
         while j < 256 {
-            let mut block = (consts::P_INV[j] as u128) << (8 * i);
-            let mut n = 0;
-            while n < 16 {
-                block = l_step(block, 15 - n);
-                n += 1;
-            }
-            table[i][j] = block;
+            let block = (consts::P_INV[j] as u128) << (8 * i);
+            table[i][j] = l_inv(block);
             j += 1;
         }
         i += 1;

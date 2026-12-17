@@ -89,7 +89,7 @@ unsafe fn transform(block: uint8x16_t, table: &Table) -> uint8x16_t {
     macro_rules! get {
         ($table:expr, $ind:expr, $i:expr) => {{
             let idx = vgetq_lane_u16($ind, $i) as usize;
-            let p = $table.0.as_ptr().add(idx);
+            let p = $table.as_ptr().cast::<u8>().add(idx);
             // correct alignment of `p` is guaranteed since offset values
             // are shifted by 4 bits left and the table is aligned to 16 bytes
             debug_assert_eq!(p as usize % 16, 0);
@@ -138,7 +138,7 @@ unsafe fn transform(block: uint8x16_t, table: &Table) -> uint8x16_t {
 pub fn expand_enc_keys(key: &Key) -> RoundKeys {
     macro_rules! next_const {
         ($i:expr) => {{
-            let p = KEYGEN.as_ptr() as *const uint8x16_t;
+            let p: *const uint8x16_t = KEYGEN.as_ptr().cast();
             // correct alignment of `p` is guaranteed since the table
             // is aligned to 16 bytes
             let p = p.add($i);
