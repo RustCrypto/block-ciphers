@@ -68,8 +68,8 @@ jobs:
           RUSTFLAGS: '-Dwarnings --cfg kuznyechik_backend="compact_soft"'
         run: cargo hack test --feature-powerset
 
-  test-macos:
-    runs-on: macos-latest
+  test-arm:
+    runs-on: ubuntu-26.04-arm
     strategy:
       matrix:
         prepare:
@@ -90,3 +90,9 @@ jobs:
       - env:
           RUSTFLAGS: '-Dwarnings --cfg kuznyechik_backend="compact_soft"'
         run: cargo test --all-features
+
+      - name: Check Neon support by CPU
+        run: grep -m1 '^Features' /proc/cpuinfo | grep -qw asimd
+      - run: cargo test --all-features
+        env:
+          RUSTFLAGS: "-Dwarnings -C target-feature=+neon"

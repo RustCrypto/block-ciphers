@@ -4,7 +4,7 @@ version = "0.2.0"
 description = "belt-block block cipher implementation"
 authors = ["RustCrypto Developers"]
 license = "MIT OR Apache-2.0"
-rust-version = "1.85"
+rust-version = "1.88"
 edition = "2024"
 documentation = "https://docs.rs/belt-block"
 repository = "https://github.com/RustCrypto/block-ciphers"
@@ -23,3 +23,6 @@ zeroize = ["cipher/zeroize"]
 
 [package.metadata.docs.rs]
 all-features = true
+
+[lints]
+workspace = true

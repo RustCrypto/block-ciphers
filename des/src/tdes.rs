@@ -27,9 +27,12 @@ impl KeySizeUser for TdesEde3 {
 impl KeyInit for TdesEde3 {
     #[inline]
     fn new(key: &Key<Self>) -> Self {
-        let k1 = u64::from_be_bytes(key[0..8].try_into().unwrap());
-        let k2 = u64::from_be_bytes(key[8..16].try_into().unwrap());
-        let k3 = u64::from_be_bytes(key[16..24].try_into().unwrap());
+        let (key_chunks, tail) = key.as_chunks();
+        assert!(tail.is_empty());
+
+        let k1 = u64::from_be_bytes(key_chunks[0]);
+        let k2 = u64::from_be_bytes(key_chunks[1]);
+        let k3 = u64::from_be_bytes(key_chunks[2]);
         let d1 = Des { keys: gen_keys(k1) };
         let d2 = Des { keys: gen_keys(k2) };
         let d3 = Des { keys: gen_keys(k3) };
@@ -48,7 +51,7 @@ impl ParBlocksSizeUser for TdesEde3 {
 impl BlockCipherEncrypt for TdesEde3 {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -66,7 +69,7 @@ impl BlockCipherEncBackend for TdesEde3 {
 impl BlockCipherDecrypt for TdesEde3 {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -111,9 +114,12 @@ impl KeySizeUser for TdesEee3 {
 impl KeyInit for TdesEee3 {
     #[inline]
     fn new(key: &Key<Self>) -> Self {
-        let k1 = u64::from_be_bytes(key[0..8].try_into().unwrap());
-        let k2 = u64::from_be_bytes(key[8..16].try_into().unwrap());
-        let k3 = u64::from_be_bytes(key[16..24].try_into().unwrap());
+        let (key_chunks, tail) = key.as_chunks();
+        assert!(tail.is_empty());
+
+        let k1 = u64::from_be_bytes(key_chunks[0]);
+        let k2 = u64::from_be_bytes(key_chunks[1]);
+        let k3 = u64::from_be_bytes(key_chunks[2]);
         let d1 = Des { keys: gen_keys(k1) };
         let d2 = Des { keys: gen_keys(k2) };
         let d3 = Des { keys: gen_keys(k3) };
@@ -132,7 +138,7 @@ impl ParBlocksSizeUser for TdesEee3 {
 impl BlockCipherEncrypt for TdesEee3 {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -150,7 +156,7 @@ impl BlockCipherEncBackend for TdesEee3 {
 impl BlockCipherDecrypt for TdesEee3 {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -194,8 +200,11 @@ impl KeySizeUser for TdesEde2 {
 impl KeyInit for TdesEde2 {
     #[inline]
     fn new(key: &Key<Self>) -> Self {
-        let k1 = u64::from_be_bytes(key[0..8].try_into().unwrap());
-        let k2 = u64::from_be_bytes(key[8..16].try_into().unwrap());
+        let (key_chunks, tail) = key.as_chunks();
+        assert!(tail.is_empty());
+
+        let k1 = u64::from_be_bytes(key_chunks[0]);
+        let k2 = u64::from_be_bytes(key_chunks[1]);
         let d1 = Des { keys: gen_keys(k1) };
         let d2 = Des { keys: gen_keys(k2) };
         Self { d1, d2 }
@@ -213,7 +222,7 @@ impl ParBlocksSizeUser for TdesEde2 {
 impl BlockCipherEncrypt for TdesEde2 {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -231,7 +240,7 @@ impl BlockCipherEncBackend for TdesEde2 {
 impl BlockCipherDecrypt for TdesEde2 {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -275,8 +284,11 @@ impl KeySizeUser for TdesEee2 {
 impl KeyInit for TdesEee2 {
     #[inline]
     fn new(key: &Key<Self>) -> Self {
-        let k1 = u64::from_be_bytes(key[0..8].try_into().unwrap());
-        let k2 = u64::from_be_bytes(key[8..16].try_into().unwrap());
+        let (key_chunks, tail) = key.as_chunks();
+        assert!(tail.is_empty());
+
+        let k1 = u64::from_be_bytes(key_chunks[0]);
+        let k2 = u64::from_be_bytes(key_chunks[1]);
         let d1 = Des { keys: gen_keys(k1) };
         let d2 = Des { keys: gen_keys(k2) };
         Self { d1, d2 }
@@ -294,7 +306,7 @@ impl ParBlocksSizeUser for TdesEee2 {
 impl BlockCipherEncrypt for TdesEee2 {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -312,7 +324,7 @@ impl BlockCipherEncBackend for TdesEee2 {
 impl BlockCipherDecrypt for TdesEee2 {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 

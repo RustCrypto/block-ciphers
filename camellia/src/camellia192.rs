@@ -7,11 +7,11 @@ use core::{fmt, marker::PhantomData};
 
 impl KeyInit for Camellia192 {
     fn new(key: &Key<Self>) -> Self {
-        let kl = (
-            u64::from_be_bytes(key[0..8].try_into().unwrap()),
-            u64::from_be_bytes(key[8..16].try_into().unwrap()),
-        );
-        let kr = u64::from_be_bytes(key[16..24].try_into().unwrap());
+        let (chunks, tail) = key.as_chunks();
+        assert!(tail.is_empty());
+
+        let kl = (u64::from_be_bytes(chunks[0]), u64::from_be_bytes(chunks[1]));
+        let kr = u64::from_be_bytes(chunks[2]);
         let kr = (kr, !kr);
 
         let ka = set_ka(kl, kr);

@@ -15,14 +15,13 @@
     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg"
 )]
-#![deny(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
+#![forbid(unsafe_code)]
 
 pub use cipher;
 
 use cipher::{
-    AlgorithmName, Block, BlockCipherDecBackend, BlockCipherDecClosure, BlockCipherDecrypt,
+    AlgorithmName, Array, Block, BlockCipherDecBackend, BlockCipherDecClosure, BlockCipherDecrypt,
     BlockCipherEncBackend, BlockCipherEncClosure, BlockCipherEncrypt, BlockSizeUser, InOut, Key,
     KeyInit, KeySizeUser, ParBlocksSizeUser,
     consts::{U1, U16},
@@ -78,12 +77,7 @@ impl KeySizeUser for Sm4 {
 
 impl KeyInit for Sm4 {
     fn new(key: &Key<Self>) -> Self {
-        let mk = [
-            u32::from_be_bytes(key[0..4].try_into().unwrap()),
-            u32::from_be_bytes(key[4..8].try_into().unwrap()),
-            u32::from_be_bytes(key[8..12].try_into().unwrap()),
-            u32::from_be_bytes(key[12..16].try_into().unwrap()),
-        ];
+        let mk = read_be(key);
         let mut rk = [0u32; 32];
         let mut k = [mk[0] ^ FK[0], mk[1] ^ FK[1], mk[2] ^ FK[2], mk[3] ^ FK[3]];
 
@@ -114,21 +108,14 @@ impl ParBlocksSizeUser for Sm4 {
 impl BlockCipherEncrypt for Sm4 {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
 impl BlockCipherEncBackend for Sm4 {
     #[inline]
     fn encrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-        let b = block.get_in();
-        let mut x = [
-            u32::from_be_bytes(b[0..4].try_into().unwrap()),
-            u32::from_be_bytes(b[4..8].try_into().unwrap()),
-            u32::from_be_bytes(b[8..12].try_into().unwrap()),
-            u32::from_be_bytes(b[12..16].try_into().unwrap()),
-        ];
-
+        let mut x = read_be(block.get_in());
         let rk = &self.rk;
         for i in 0..8 {
             x[0] ^= t(x[1] ^ x[2] ^ x[3] ^ rk[i * 4]);
@@ -136,33 +123,21 @@ impl BlockCipherEncBackend for Sm4 {
             x[2] ^= t(x[3] ^ x[0] ^ x[1] ^ rk[i * 4 + 2]);
             x[3] ^= t(x[0] ^ x[1] ^ x[2] ^ rk[i * 4 + 3]);
         }
-
-        let block = block.get_out();
-        block[0..4].copy_from_slice(&x[3].to_be_bytes());
-        block[4..8].copy_from_slice(&x[2].to_be_bytes());
-        block[8..12].copy_from_slice(&x[1].to_be_bytes());
-        block[12..16].copy_from_slice(&x[0].to_be_bytes());
+        write_be_reversed(&x, block.get_out());
     }
 }
 
 impl BlockCipherDecrypt for Sm4 {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
 impl BlockCipherDecBackend for Sm4 {
     #[inline]
     fn decrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-        let b = block.get_in();
-        let mut x = [
-            u32::from_be_bytes(b[0..4].try_into().unwrap()),
-            u32::from_be_bytes(b[4..8].try_into().unwrap()),
-            u32::from_be_bytes(b[8..12].try_into().unwrap()),
-            u32::from_be_bytes(b[12..16].try_into().unwrap()),
-        ];
-
+        let mut x = read_be(block.get_in());
         let rk = &self.rk;
         for i in 0..8 {
             x[0] ^= t(x[1] ^ x[2] ^ x[3] ^ rk[31 - i * 4]);
@@ -170,12 +145,7 @@ impl BlockCipherDecBackend for Sm4 {
             x[2] ^= t(x[3] ^ x[0] ^ x[1] ^ rk[31 - (i * 4 + 2)]);
             x[3] ^= t(x[0] ^ x[1] ^ x[2] ^ rk[31 - (i * 4 + 3)]);
         }
-
-        let block = block.get_out();
-        block[0..4].copy_from_slice(&x[3].to_be_bytes());
-        block[4..8].copy_from_slice(&x[2].to_be_bytes());
-        block[8..12].copy_from_slice(&x[1].to_be_bytes());
-        block[12..16].copy_from_slice(&x[0].to_be_bytes());
+        write_be_reversed(&x, block.get_out());
     }
 }
 
@@ -200,3 +170,18 @@ impl Drop for Sm4 {
 
 #[cfg(feature = "zeroize")]
 impl ZeroizeOnDrop for Sm4 {}
+
+fn read_be(src: &Array<u8, U16>) -> [u32; 4] {
+    let (src_chunks, tail) = src.as_chunks();
+    assert!(tail.is_empty());
+    core::array::from_fn(|i| u32::from_be_bytes(src_chunks[i]))
+}
+
+fn write_be_reversed(src: &[u32; 4], dst: &mut Array<u8, U16>) {
+    let (dst_chunks, tail) = dst.as_chunks_mut();
+    assert!(tail.is_empty());
+    dst_chunks[0] = src[3].to_be_bytes();
+    dst_chunks[1] = src[2].to_be_bytes();
+    dst_chunks[2] = src[1].to_be_bytes();
+    dst_chunks[3] = src[0].to_be_bytes();
+}

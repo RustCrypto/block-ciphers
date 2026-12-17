@@ -12,7 +12,7 @@ impl KeySizeUser for Aria128 {
 
 impl KeyInit for Aria128 {
     fn new(key: &Key<Self>) -> Self {
-        let kl = u128::from_be_bytes(key[0..16].try_into().unwrap());
+        let kl = u128::from_be_bytes(key.0);
         let kr = u128::default();
 
         let w0 = kl;

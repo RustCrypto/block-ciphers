@@ -1,4 +1,4 @@
-//! Pre-computed multiplication tables for coefficients of the linear transform
+//! Pre-computed multiplication tables for coefficients of the linear transformations.
 
 pub(crate) const GFT_16: [u8; 256] = mul_table_gf256(16);
 pub(crate) const GFT_32: [u8; 256] = mul_table_gf256(32);
@@ -20,6 +20,7 @@ const fn mul_gf256(mut a: u8, mut b: u8) -> u8 {
     c
 }
 
+#[allow(clippy::cast_possible_truncation)]
 const fn mul_table_gf256(a: u8) -> [u8; 256] {
     let mut table = [0u8; 256];
     let mut i = 0;

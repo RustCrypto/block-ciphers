@@ -18,7 +18,6 @@
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/6ee8e381/logo.svg"
 )]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
 #![forbid(unsafe_code)]
 
 #[cfg(feature = "cipher")]
@@ -55,13 +54,14 @@ g!(
 );
 
 #[inline(always)]
-fn key_idx(key: &[u32; 8], i: usize, delta: usize) -> Wrapping<u32> {
-    Wrapping(key[(7 * i - delta - 1) % 8])
+fn key_idx(key: &[u32; 8], i: u8, delta: usize) -> Wrapping<u32> {
+    Wrapping(key[(7 * usize::from(i) - delta - 1) % 8])
 }
 
-/// Raw BelT block encryption function used for implementation of
-/// higher-level algorithms.
+/// Raw BelT block encryption function used for implementation of higher-level algorithms.
 #[inline(always)]
+#[allow(clippy::doc_markdown)]
+#[must_use]
 pub fn belt_block_raw(x: [u32; 4], key: &[u32; 8]) -> [u32; 4] {
     let mut a = Wrapping(x[0]);
     let mut b = Wrapping(x[1]);
@@ -77,7 +77,7 @@ pub fn belt_block_raw(x: [u32; 4], key: &[u32; 8]) -> [u32; 4] {
         // 5.3) a ← a ⊟ G₁₃(b ⊞ k[7i-4])
         a -= g13(b + key_idx(key, i, 4));
         // 5.4) e ← G₂₁(b ⊞ c ⊞ k[7i-3]) ⊕ ⟨i⟩₃₂ ;
-        let e = g21(b + c + key_idx(key, i, 3)) ^ Wrapping(i as u32);
+        let e = g21(b + c + key_idx(key, i, 3)) ^ Wrapping(u32::from(i));
         // 5.5) b ← b ⊞ e
         b += e;
         // 5.6) c ← c ⊟ e
@@ -105,7 +105,8 @@ type Block = [u8; BLOCK_SIZE];
 
 /// Wide block encryption as described in section 6.2.3 of the standard.
 ///
-/// Returns [`InvalidLengthError`] if `data` is smaller than 32 bytes.
+/// # Errors
+/// If `data` is smaller than 32 bytes.
 #[inline]
 pub fn belt_wblock_enc(data: &mut [u8], key: &[u32; 8]) -> Result<(), InvalidLengthError> {
     if data.len() < 2 * BLOCK_SIZE {
@@ -115,16 +116,18 @@ pub fn belt_wblock_enc(data: &mut [u8], key: &[u32; 8]) -> Result<(), InvalidLen
     let len = data.len();
     let n = len.div_ceil(BLOCK_SIZE);
     for i in 1..(2 * n + 1) {
-        let s = data[..len - 1]
-            .chunks_exact(BLOCK_SIZE)
-            .fold(Block::default(), xor);
+        let (chunks, _) = data[..len - 1].as_chunks();
+        let s = chunks.iter().fold(Block::default(), xor);
 
         data.copy_within(BLOCK_SIZE.., 0);
         let (tail1, tail2) = data[len - 2 * BLOCK_SIZE..].split_at_mut(BLOCK_SIZE);
         tail2.copy_from_slice(&s);
 
-        let s = belt_block_raw(to_u32(&s), key);
-        xor_set(tail1, &from_u32::<16>(&s));
+        let s = belt_block_raw(read_u32_le(&s), key);
+        let mut st = [0u8; 16];
+        write_u32_le(&s, &mut st);
+
+        xor_set(tail1, &st);
         xor_set(tail1, &i.to_le_bytes());
     }
 
@@ -133,8 +136,10 @@ pub fn belt_wblock_enc(data: &mut [u8], key: &[u32; 8]) -> Result<(), InvalidLen
 
 /// Wide block decryption as described in section 6.2.4 of the standard.
 ///
-/// Returns [`InvalidLengthError`] if `data` is smaller than 32 bytes.
+/// # Errors
+/// If `data` is smaller than 32 bytes.
 #[inline]
+#[allow(clippy::unwrap_in_result, clippy::missing_panics_doc)]
 pub fn belt_wblock_dec(data: &mut [u8], key: &[u32; 8]) -> Result<(), InvalidLengthError> {
     if data.len() < 2 * BLOCK_SIZE {
         return Err(InvalidLengthError);
@@ -144,17 +149,18 @@ pub fn belt_wblock_dec(data: &mut [u8], key: &[u32; 8]) -> Result<(), InvalidLen
     let n = len.div_ceil(BLOCK_SIZE);
     for i in (1..(2 * n + 1)).rev() {
         let tail_pos = len - BLOCK_SIZE;
-        let s = Block::try_from(&data[tail_pos..]).unwrap();
+        let s = Block::try_from(&data[tail_pos..]).expect("slice has correct length");
         data.copy_within(..tail_pos, BLOCK_SIZE);
 
-        let s_enc = belt_block_raw(to_u32(&s), key);
-        xor_set(&mut data[tail_pos..], &from_u32::<16>(&s_enc));
+        let s_enc = belt_block_raw(read_u32_le(&s), key);
+        let mut st = [0u8; 16];
+        write_u32_le(&s_enc, &mut st);
+
+        xor_set(&mut data[tail_pos..], &st);
         xor_set(&mut data[tail_pos..], &i.to_le_bytes());
 
-        let r1 = data[..len - 1]
-            .chunks_exact(BLOCK_SIZE)
-            .skip(1)
-            .fold(s, xor);
+        let (chunks, _tail) = data[..len - 1].as_chunks();
+        let r1 = chunks[1..].iter().fold(s, xor);
         data[..BLOCK_SIZE].copy_from_slice(&r1);
     }
     Ok(())
@@ -164,29 +170,26 @@ pub fn belt_wblock_dec(data: &mut [u8], key: &[u32; 8]) -> Result<(), InvalidLen
 #[derive(Debug, Copy, Clone)]
 pub struct InvalidLengthError;
 
-/// Helper function for transforming BelT keys and blocks from a byte array
+/// Helper function for transforming keys and blocks from a byte array
 /// to an array of `u32`s.
 ///
 /// # Panics
 /// If length of `src` is not equal to `4 * N`.
 #[inline(always)]
-fn to_u32<const N: usize>(src: &[u8]) -> [u32; N] {
-    assert_eq!(src.len(), 4 * N);
-    let mut res = [0u32; N];
-    res.iter_mut()
-        .zip(src.chunks_exact(4))
-        .for_each(|(dst, src)| *dst = u32::from_le_bytes(src.try_into().unwrap()));
-    res
+fn read_u32_le<const N: usize>(src: &[u8]) -> [u32; N] {
+    assert_eq!(size_of_val(src), size_of::<[u32; N]>());
+    let (src_chunks, tail) = src.as_chunks();
+    assert!(tail.is_empty());
+    core::array::from_fn(|i| u32::from_le_bytes(src_chunks[i]))
 }
 
 #[inline(always)]
-fn from_u32<const N: usize>(src: &[u32]) -> [u8; N] {
-    assert_eq!(N, 4 * src.len());
-    let mut res = [0u8; N];
-    res.chunks_exact_mut(4)
-        .zip(src.iter())
-        .for_each(|(dst, src)| dst.copy_from_slice(&src.to_le_bytes()));
-    res
+fn write_u32_le(src: &[u32; 4], dst: &mut [u8; 16]) {
+    let (dst_chunks, tail) = dst.as_chunks_mut();
+    assert!(tail.is_empty());
+    for (src, dst) in src.iter().zip(dst_chunks) {
+        *dst = src.to_le_bytes();
+    }
 }
 
 #[inline(always)]
@@ -195,7 +198,7 @@ fn xor_set(block: &mut [u8], val: &[u8]) {
 }
 
 #[inline(always)]
-fn xor(mut block: Block, val: &[u8]) -> Block {
+fn xor(mut block: Block, val: &[u8; BLOCK_SIZE]) -> Block {
     block.iter_mut().zip(val.iter()).for_each(|(a, b)| *a ^= b);
     block
 }

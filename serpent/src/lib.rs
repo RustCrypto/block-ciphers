@@ -15,10 +15,8 @@
     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg"
 )]
-#![deny(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
-#![allow(clippy::needless_range_loop)]
+#![forbid(unsafe_code)]
 
 pub use cipher;
 
@@ -58,7 +56,7 @@ fn xor(b1: Words, k: Words) -> Words {
     res
 }
 
-fn expand_key(source: &[u8], len_bits: usize) -> [u8; 32] {
+fn expand_key(source: &[u8], len_bits: usize) -> [u32; 8] {
     let mut key = [0u8; 32];
     key[..source.len()].copy_from_slice(source);
     if len_bits < 256 {
@@ -66,7 +64,7 @@ fn expand_key(source: &[u8], len_bits: usize) -> [u8; 32] {
         let bit_i = len_bits % 8;
         key[byte_i] |= 1 << bit_i;
     }
-    key
+    read_words(&key)
 }
 
 impl KeySizeUser for Serpent {
@@ -75,7 +73,7 @@ impl KeySizeUser for Serpent {
 
 impl KeyInit for Serpent {
     fn new(key: &cipher::Key<Self>) -> Self {
-        Self::new_from_slice(key).unwrap()
+        Self::new_from_slice(key).expect("key has supported size")
     }
 
     fn new_from_slice(key: &[u8]) -> Result<Self, InvalidLength> {
@@ -86,38 +84,40 @@ impl KeyInit for Serpent {
 
         let mut words = [0u32; 140];
 
-        for (src, dst) in key.chunks_exact(4).zip(words[..8].iter_mut()) {
-            *dst = u32::from_le_bytes(src.try_into().unwrap());
-        }
+        words[..8].copy_from_slice(&key);
 
-        for i in 0..132 {
-            let slot = i + 8;
+        for i in 0u8..132 {
+            let slot = usize::from(i + 8);
             words[slot] = (words[slot - 8]
                 ^ words[slot - 5]
                 ^ words[slot - 3]
                 ^ words[slot - 1]
                 ^ PHI
-                ^ i as u32)
-                .rotate_left(11);
+                ^ u32::from(i))
+            .rotate_left(11);
         }
 
         let r = ROUNDS + 1;
-        let words = &words[8..];
+        let (word_chunks, tail) = words[8..].as_chunks();
+        assert!(tail.is_empty());
+
         let mut k = [0u32; 132];
         for i in 0..r {
             let sbox_index = (ROUNDS + 3 - i) % ROUNDS;
-            let [a, b, c, d]: [u32; 4] = words[4 * i..][..4].try_into().unwrap();
             // calculate keys in bitslicing mode
-            let output = bitslice::apply_s(sbox_index, [a, b, c, d]);
+            let output = bitslice::apply_s(sbox_index, word_chunks[i]);
             for l in 0..4 {
                 k[4 * i + l] = output[l];
             }
         }
 
-        let mut round_keys: RoundKeys = [[0; 4]; ROUNDS + 1];
-        for (src, dst) in k.chunks_exact(4).zip(round_keys.iter_mut()) {
-            dst.copy_from_slice(src);
-        }
+        let (round_keys, tail) = k.as_chunks();
+        assert!(tail.is_empty());
+
+        #[allow(clippy::unwrap_in_result)]
+        let round_keys = round_keys
+            .try_into()
+            .expect("round_keys has expected length");
 
         Ok(Serpent { round_keys })
     }
@@ -134,7 +134,7 @@ impl ParBlocksSizeUser for Serpent {
 impl BlockCipherEncrypt for Serpent {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -160,7 +160,7 @@ impl BlockCipherEncBackend for Serpent {
 impl BlockCipherDecrypt for Serpent {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -206,16 +206,20 @@ impl Drop for Serpent {
 #[cfg(feature = "zeroize")]
 impl ZeroizeOnDrop for Serpent {}
 
-fn read_words(src: &[u8; 16]) -> Words {
-    let mut res = [0; 4];
-    for (src, dst) in src.chunks_exact(4).zip(res.iter_mut()) {
-        *dst = u32::from_le_bytes(src.try_into().unwrap());
-    }
-    res
+fn read_words<const N: usize, const M: usize>(src: &[u8; N]) -> [u32; M] {
+    const { assert!(size_of::<[u8; N]>() == size_of::<[u32; M]>()) }
+
+    let (src_chunks, tail) = src.as_chunks();
+    assert!(tail.is_empty());
+    core::array::from_fn(|i| u32::from_le_bytes(src_chunks[i]))
 }
 
-fn write_words(src: &Words, dst: &mut [u8; 16]) {
-    for (src, dst) in src.iter().zip(dst.chunks_exact_mut(4)) {
-        dst.copy_from_slice(&src.to_le_bytes());
+fn write_words<const N: usize, const M: usize>(src: &[u32; M], dst: &mut [u8; N]) {
+    const { assert!(size_of::<[u8; N]>() == size_of::<[u32; M]>()) }
+
+    let (dst_chunks, tail) = dst.as_chunks_mut();
+    assert!(tail.is_empty());
+    for (src, dst) in src.iter().zip(dst_chunks) {
+        *dst = src.to_le_bytes();
     }
 }
