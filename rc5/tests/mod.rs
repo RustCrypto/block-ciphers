@@ -105,3 +105,40 @@ fn rc5_128_28_32() {
     rc5.decrypt_block(&mut block);
     assert_eq!(pt, block[..]);
 }
+
+/// Zero-length keys are valid RC5 keys (`0 <= b <= 255`). The key schedule uses
+/// `c = max(1, ceil(b / u))` key words, i.e. a single zero word when `b = 0`.
+///
+/// Expected values were computed with an independent implementation of the
+/// key schedule from Rivest's RC5 paper.
+#[test]
+fn rc5_32_12_0() {
+    let pt = hex!("0001020304050607");
+    let ct = hex!("D786E226DB66278E");
+
+    let rc5 = <RC5<u32, U12, U0> as KeyInit>::new_from_slice(&[]).unwrap();
+
+    let mut block = Array::from(pt);
+    rc5.encrypt_block(&mut block);
+
+    assert_eq!(ct, block[..]);
+
+    rc5.decrypt_block(&mut block);
+    assert_eq!(pt, block[..]);
+}
+
+#[test]
+fn rc5_8_12_0() {
+    let pt = hex!("0001");
+    let ct = hex!("C160");
+
+    let rc5 = <RC5<u8, U12, U0> as KeyInit>::new_from_slice(&[]).unwrap();
+
+    let mut block = Array::from(pt);
+    rc5.encrypt_block(&mut block);
+
+    assert_eq!(ct, block[..]);
+
+    rc5.decrypt_block(&mut block);
+    assert_eq!(pt, block[..]);
+}
