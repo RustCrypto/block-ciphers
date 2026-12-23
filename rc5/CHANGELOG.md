@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.1.1 (UNRELEASED)
 ### Fixed
-- Panic during key expansion with zero-length keys (`B = U0`)
+- Panic during key expansion with zero-length keys (`B = U0`) ([#619])
+
+[#619]: https://github.com/RustCrypto/block-ciphers/pull/619
 
 ## 0.1.0 (2026-04-10)
 ### Changed
