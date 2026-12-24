@@ -123,6 +123,15 @@ where
         mut key_table: ExpandedKeyTable<W, R>,
         mut key_as_words: KeyAsWords<W, B>,
     ) -> ExpandedKeyTable<W, R> {
+        // RC5 uses `c = max(1, ceil(b / u))` key words, so a zero-length key
+        // is processed as a single zero word.
+        let mut zero_key = [W::ZERO];
+        let key_as_words: &mut [W] = if key_as_words.is_empty() {
+            &mut zero_key
+        } else {
+            &mut key_as_words
+        };
+
         let (mut expanded_key_index, mut key_as_words_index) = (0, 0);
         let (mut a, mut b) = (W::ZERO, W::ZERO);
 
