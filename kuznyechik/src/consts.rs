@@ -19,6 +19,7 @@ pub(crate) const P: [u8; 256] = [
 ];
 
 /// Inverse of the non-linear bijective transformation [`P`].
+#[allow(clippy::cast_possible_truncation)]
 pub(crate) const P_INV: [u8; 256] = {
     let mut i = 0;
     let mut t = [0u8; 256];
@@ -34,6 +35,7 @@ mod tests {
     use super::{P, P_INV};
 
     #[test]
+    #[allow(clippy::cast_possible_truncation)]
     fn test_p_inv() {
         for i in 0..256 {
             assert_eq!(P_INV[P[i] as usize], i as u8);

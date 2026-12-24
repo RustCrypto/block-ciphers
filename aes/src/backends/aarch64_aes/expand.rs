@@ -24,6 +24,8 @@ pub(super) fn expand_key<const N: usize, const RK: usize>(key: &[u8; N]) -> [uin
     const { assert!(align_of::<uint8x16_t>() >= align_of::<u32>()) }
 
     let keys_ptr: *mut u32 = expanded_keys.as_mut_ptr().cast();
+    // SAFETY: any bit pattern is valid for [u32; RK * BLOCK_WORDS],
+    // its size is equal to `[uint8x16_t; RK]` and we checked alignment above
     let columns = unsafe { core::slice::from_raw_parts_mut(keys_ptr, RK * BLOCK_WORDS) };
 
     let (chunks, tail) = key.as_chunks::<WORD_SIZE>();

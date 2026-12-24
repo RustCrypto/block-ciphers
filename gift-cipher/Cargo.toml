@@ -2,7 +2,7 @@
 name = "gift-cipher"
 version = "0.1.0"
 authors = ["RustCrypto Developers"]
-rust-version = "1.85"
+rust-version = "1.88"
 edition = "2024"
 documentation = "https://docs.rs/gift-cipher"
 repository = "https://github.com/RustCrypto/block-ciphers"
@@ -23,3 +23,6 @@ zeroize = ["cipher/zeroize"]
 
 [package.metadata.docs.rs]
 all-features = true
+
+[lints]
+workspace = true
