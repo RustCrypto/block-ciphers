@@ -1,3 +1,5 @@
+//! Basic tests
+#![allow(clippy::cast_possible_truncation)]
 use cipher::{Array, Block, BlockCipherDecrypt, BlockCipherEncrypt, KeyInit};
 use hex_literal::hex;
 use kuznyechik::{Kuznyechik, KuznyechikDec, KuznyechikEnc};

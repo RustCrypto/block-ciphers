@@ -112,7 +112,7 @@ impl<const RK: usize> AesEnc<RK> {
     #[inline]
     #[target_feature(enable = "aes")]
     pub(crate) fn encrypt(&self, f: impl BlockCipherEncClosure<BlockSize = U16>) {
-        f.call(self)
+        f.call(self);
     }
 }
 

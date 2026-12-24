@@ -40,16 +40,16 @@
     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg"
 )]
-#![deny(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
+#![forbid(unsafe_code)]
 
 pub use cipher;
 
 use cipher::{
-    AlgorithmName, Block, BlockCipherDecBackend, BlockCipherDecClosure, BlockCipherDecrypt,
+    AlgorithmName, Array, Block, BlockCipherDecBackend, BlockCipherDecClosure, BlockCipherDecrypt,
     BlockCipherEncBackend, BlockCipherEncClosure, BlockCipherEncrypt, BlockSizeUser, InOut, Key,
     KeyInit, KeySizeUser, ParBlocksSizeUser,
+    array::ArraySize,
     consts::{U1, U8, U32},
 };
 use core::{fmt, marker::PhantomData};
@@ -58,8 +58,10 @@ use core::{fmt, marker::PhantomData};
 use cipher::zeroize::{Zeroize, ZeroizeOnDrop};
 
 mod sboxes;
+mod variants;
 
 pub use sboxes::Sbox;
+pub use variants::*;
 
 use sboxes::SboxExt;
 
@@ -76,12 +78,8 @@ impl<S: Sbox> KeySizeUser for Gost89<S> {
 impl<S: Sbox> KeyInit for Gost89<S> {
     #[inline]
     fn new(key: &Key<Self>) -> Self {
-        let mut key_u32 = [0u32; 8];
-        key.chunks_exact(4)
-            .zip(key_u32.iter_mut())
-            .for_each(|(chunk, v)| *v = to_u32(chunk));
         Self {
-            key: key_u32,
+            key: read_u32_be(key),
             _p: PhantomData,
         }
     }
@@ -98,54 +96,57 @@ impl<S: Sbox> ParBlocksSizeUser for Gost89<S> {
 impl<S: Sbox> BlockCipherEncBackend for Gost89<S> {
     #[inline]
     fn encrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-        let b = block.get_in();
-        let mut v = (to_u32(&b[0..4]), to_u32(&b[4..8]));
+        let [mut a, mut b] = read_u32_be(block.get_in());
+
         for _ in 0..3 {
             for i in 0..8 {
-                v = (v.1, v.0 ^ S::g(v.1, self.key[i]));
+                let t = a ^ S::g(b, self.key[i]);
+                a = b;
+                b = t;
             }
         }
         for i in (0..8).rev() {
-            v = (v.1, v.0 ^ S::g(v.1, self.key[i]));
+            let t = a ^ S::g(b, self.key[i]);
+            a = b;
+            b = t;
         }
-        let block = block.get_out();
-        block[0..4].copy_from_slice(&v.1.to_be_bytes());
-        block[4..8].copy_from_slice(&v.0.to_be_bytes());
+        write_u32_be([b, a], block.get_out());
     }
 }
 
 impl<S: Sbox> BlockCipherEncrypt for Gost89<S> {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
 impl<S: Sbox> BlockCipherDecBackend for Gost89<S> {
     #[inline]
     fn decrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-        let b = block.get_in();
-        let mut v = (to_u32(&b[0..4]), to_u32(&b[4..8]));
+        let [mut a, mut b] = read_u32_be(block.get_in());
 
         for i in 0..8 {
-            v = (v.1, v.0 ^ S::g(v.1, self.key[i]));
+            let t = a ^ S::g(b, self.key[i]);
+            a = b;
+            b = t;
         }
 
         for _ in 0..3 {
             for i in (0..8).rev() {
-                v = (v.1, v.0 ^ S::g(v.1, self.key[i]));
+                let t = a ^ S::g(b, self.key[i]);
+                a = b;
+                b = t;
             }
         }
-        let block = block.get_out();
-        block[0..4].copy_from_slice(&v.1.to_be_bytes());
-        block[4..8].copy_from_slice(&v.0.to_be_bytes());
+        write_u32_be([b, a], block.get_out());
     }
 }
 
 impl<S: Sbox> BlockCipherDecrypt for Gost89<S> {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -192,20 +193,18 @@ impl<S: Sbox> Drop for Gost89<S> {
 #[cfg(feature = "zeroize")]
 impl<S: Sbox> ZeroizeOnDrop for Gost89<S> {}
 
-/// Block cipher defined in GOST R 34.12-2015 (Magma)
-pub type Magma = Gost89<sboxes::Tc26>;
-/// Block cipher defined in GOST 28147-89 with test S-box
-pub type Gost89Test = Gost89<sboxes::TestSbox>;
-/// Block cipher defined in GOST 28147-89 with CryptoPro S-box version A
-pub type Gost89CryptoProA = Gost89<sboxes::CryptoProA>;
-/// Block cipher defined in GOST 28147-89 with CryptoPro S-box version B
-pub type Gost89CryptoProB = Gost89<sboxes::CryptoProB>;
-/// Block cipher defined in GOST 28147-89 with CryptoPro S-box version C
-pub type Gost89CryptoProC = Gost89<sboxes::CryptoProC>;
-/// Block cipher defined in GOST 28147-89 with CryptoPro S-box version D
-pub type Gost89CryptoProD = Gost89<sboxes::CryptoProD>;
+fn read_u32_be<N: ArraySize, const M: usize>(src: &Array<u8, N>) -> [u32; M] {
+    const { assert!(size_of::<Array<u8, N>>() == size_of::<[u32; M]>()) }
 
-#[inline(always)]
-fn to_u32(chunk: &[u8]) -> u32 {
-    u32::from_be_bytes(chunk.try_into().unwrap())
+    let (chunks, tail) = src.as_chunks();
+    assert!(tail.is_empty());
+    core::array::from_fn(|i| u32::from_be_bytes(chunks[i]))
+}
+
+fn write_u32_be(src: [u32; 2], dst: &mut Block<Magma>) {
+    let (dst_chunks, tail) = dst.as_chunks_mut();
+    assert!(tail.is_empty());
+    for (src, dst) in src.iter().zip(dst_chunks) {
+        *dst = src.to_be_bytes();
+    }
 }

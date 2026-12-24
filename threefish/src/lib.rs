@@ -15,9 +15,8 @@
     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg"
 )]
-#![deny(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
+#![forbid(unsafe_code)]
 
 #[cfg(feature = "cipher")]
 pub use cipher;
@@ -41,12 +40,12 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 fn mix(r: u8, x: (u64, u64)) -> (u64, u64) {
     let y0 = x.0.wrapping_add(x.1);
-    let y1 = x.1.rotate_left(r as u32) ^ y0;
+    let y1 = x.1.rotate_left(u32::from(r)) ^ y0;
     (y0, y1)
 }
 
 fn inv_mix(r: u8, y: (u64, u64)) -> (u64, u64) {
-    let x1 = (y.0 ^ y.1).rotate_right(r as u32);
+    let x1 = (y.0 ^ y.1).rotate_right(u32::from(r));
     let x0 = y.0.wrapping_sub(x1);
     (x0, x1)
 }
@@ -67,15 +66,7 @@ macro_rules! impl_threefish(
             /// Create new block cipher instance with the given key and tweak.
             #[inline(always)]
             pub fn new_with_tweak(key: &[u8; $n_w*8], tweak: &[u8; 16]) -> $name {
-                let mut k = [0u64; $n_w];
-                for (kv, chunk) in k[..$n_w].iter_mut().zip(key.chunks_exact(8)) {
-                    *kv = u64::from_le_bytes(chunk.try_into().unwrap());
-                }
-                let tweak = [
-                    u64::from_le_bytes(tweak[..8].try_into().unwrap()),
-                    u64::from_le_bytes(tweak[8..].try_into().unwrap()),
-                ];
-                Self::new_with_tweak_u64(&k, &tweak)
+                Self::new_with_tweak_u64(&read_u64_le(key), &read_u64_le(tweak))
             }
 
             /// Create new block cipher instance with the given key and tweak
@@ -195,18 +186,10 @@ macro_rules! impl_threefish(
         impl BlockCipherEncBackend for $name {
             #[inline]
             fn encrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-                let mut v = [0u64; $n_w];
-                let b = block.get_in();
-                for (vv, chunk) in v.iter_mut().zip(b.chunks_exact(8)) {
-                    *vv = u64::from_le_bytes(chunk.try_into().unwrap());
-                }
-
+                let mut v = read_u64_le(&block.get_in().0);
                 self.encrypt_block_u64(&mut v);
 
-                let block = block.get_out();
-                for (chunk, vv) in block.chunks_exact_mut(8).zip(v.iter()) {
-                    chunk.copy_from_slice(&vv.to_le_bytes());
-                }
+                write_u64_le(v, &mut block.get_out().0);
             }
         }
 
@@ -222,18 +205,10 @@ macro_rules! impl_threefish(
         impl BlockCipherDecBackend for $name {
             #[inline]
             fn decrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-                let mut v = [0u64; $n_w];
-                let b = block.get_in();
-                for (vv, chunk) in v.iter_mut().zip(b.chunks_exact(8)) {
-                    *vv = u64::from_le_bytes(chunk.try_into().unwrap());
-                }
-
+                let mut v = read_u64_le(&block.get_in().0);
                 self.decrypt_block_u64(&mut v);
 
-                let block = block.get_out();
-                for (chunk, vv) in block.chunks_exact_mut(8).zip(v.iter()) {
-                    chunk.copy_from_slice(&vv.to_le_bytes());
-                }
+                write_u64_le(v, &mut block.get_out().0);
             }
         }
 
@@ -265,3 +240,24 @@ macro_rules! impl_threefish(
 impl_threefish!(Threefish256, 72, 4, U32, R256, P256, "Threefish-256");
 impl_threefish!(Threefish512, 72, 8, U64, R512, P512, "Threefish-512");
 impl_threefish!(Threefish1024, 80, 16, U128, R1024, P1024, "Threefish-1024");
+
+#[inline(always)]
+fn read_u64_le<const N: usize, const M: usize>(src: &[u8; N]) -> [u64; M] {
+    const { assert!(size_of::<[u8; N]>() == size_of::<[u64; M]>()) }
+
+    let (chunks, tail) = src.as_chunks();
+    assert!(tail.is_empty());
+    core::array::from_fn(|i| u64::from_le_bytes(chunks[i]))
+}
+
+#[inline(always)]
+#[cfg(feature = "cipher")]
+fn write_u64_le<const N: usize, const M: usize>(src: [u64; M], dst: &mut [u8; N]) {
+    const { assert!(size_of::<[u8; N]>() == size_of::<[u64; M]>()) }
+
+    let (dst_chunks, tail) = dst.as_chunks_mut();
+    assert!(tail.is_empty());
+    for (src, dst) in src.iter().zip(dst_chunks) {
+        *dst = src.to_le_bytes();
+    }
+}

@@ -1,4 +1,4 @@
-use crate::{belt_block_raw, from_u32, g5, g13, g21, key_idx, to_u32};
+use crate::{belt_block_raw, g5, g13, g21, key_idx, read_u32_le, write_u32_le};
 use cipher::{
     AlgorithmName, Block, BlockCipherDecBackend, BlockCipherDecClosure, BlockCipherDecrypt,
     BlockCipherEncBackend, BlockCipherEncClosure, BlockCipherEncrypt, BlockSizeUser, InOut, Key,
@@ -12,6 +12,7 @@ use cipher::zeroize::{Zeroize, ZeroizeOnDrop};
 
 /// BelT block cipher.
 #[derive(Clone)]
+#[allow(clippy::doc_markdown)]
 pub struct BeltBlock {
     key: [u32; 8],
 }
@@ -22,7 +23,9 @@ impl KeySizeUser for BeltBlock {
 
 impl KeyInit for BeltBlock {
     fn new(key: &Key<Self>) -> Self {
-        Self { key: to_u32(key) }
+        Self {
+            key: read_u32_le(key),
+        }
     }
 }
 
@@ -37,7 +40,7 @@ impl ParBlocksSizeUser for BeltBlock {
 impl BlockCipherEncrypt for BeltBlock {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -46,19 +49,17 @@ impl BlockCipherEncBackend for BeltBlock {
     fn encrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
         // Encryption as described in section 6.1.3
         // Steps 1 and 4
-        let x = to_u32(block.get_in());
+        let x = read_u32_le(block.get_in());
         let y = belt_block_raw(x, &self.key);
-
-        let block_out = block.get_out();
         // 6) Y ← b ‖ d ‖ a ‖ c
-        *block_out = from_u32(&y).into();
+        write_u32_le(&y, &mut block.get_out().0);
     }
 }
 
 impl BlockCipherDecrypt for BeltBlock {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
@@ -66,7 +67,7 @@ impl BlockCipherDecBackend for BeltBlock {
     #[inline]
     fn decrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
         let key = &self.key;
-        let block_in: [u32; 4] = to_u32(block.get_in());
+        let block_in: [u32; 4] = read_u32_le(block.get_in());
         // Steps 1 and 4
         let mut a = Wrapping(block_in[0]);
         let mut b = Wrapping(block_in[1]);
@@ -82,7 +83,7 @@ impl BlockCipherDecBackend for BeltBlock {
             // 5.3) a ← a ⊟ G₁₃(b ⊞ 𝑘[7i-2])
             a -= g13(b + key_idx(key, i, 2));
             // 5.4) e ← G₂₁(b ⊞ c ⊞ 𝑘[7i-3]) ⊕ ⟨i⟩₃₂
-            let e = g21(b + c + key_idx(key, i, 3)) ^ Wrapping(i as u32);
+            let e = g21(b + c + key_idx(key, i, 3)) ^ Wrapping(u32::from(i));
             // 5.5) b ← b ⊞ e
             b += e;
             // 5.6) c ← c ⊟ e
@@ -101,10 +102,15 @@ impl BlockCipherDecBackend for BeltBlock {
             swap(&mut a, &mut d);
         }
 
-        let block_out = block.get_out();
         // 6) 𝑋 ← c ‖ a ‖ d ‖ b
         let x = [c.0, a.0, d.0, b.0];
-        *block_out = from_u32(&x).into();
+        write_u32_le(&x, &mut block.get_out().0);
+    }
+}
+
+impl fmt::Debug for BeltBlock {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("BeltBlock { ... }")
     }
 }
 

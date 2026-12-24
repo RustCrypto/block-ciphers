@@ -1,5 +1,5 @@
 //! Example vectors from STB 34.101.31 (2020):
-//! http://apmi.bsu.by/assets/files/std/belt-spec371.pdf
+//! <http://apmi.bsu.by/assets/files/std/belt-spec371.pdf>
 #[cfg(feature = "cipher")]
 use belt_block::{
     BeltBlock,
@@ -26,8 +26,8 @@ fn belt_block() {
     let ct2 = hex!("E12BDC1A E28257EC 703FCCF0 95EE8DF1");
 
     for (key, pt, ct) in [(key1, pt1, ct1), (key2, pt2, ct2)] {
-        let res = belt_block_raw(to_u32(&pt), &to_u32(&key));
-        assert_eq!(res, to_u32(&ct));
+        let res = belt_block_raw(read_u32_le(&pt), &read_u32_le(&key));
+        assert_eq!(res, read_u32_le(&ct));
 
         #[cfg(feature = "cipher")]
         {
@@ -102,34 +102,32 @@ fn belt_wblock() {
         (k2, &x4[..], &y4[..]),
     ];
     for (key, x, y) in tests {
-        let k = to_u32(&key);
+        let k = read_u32_le(&key);
         let mut t = x.to_vec();
-        belt_wblock_enc(&mut t, &k).unwrap();
+        belt_wblock_enc(&mut t, &k).expect("`t` has correct length");
         assert_eq!(t, y);
-        belt_wblock_dec(&mut t, &k).unwrap();
-        assert_eq!(t, x)
+        belt_wblock_dec(&mut t, &k).expect("`t` has correct length");
+        assert_eq!(t, x);
     }
 
     // synthetic round-trip tests
-    let k = to_u32(&k1);
+    let k = read_u32_le(&k1);
     let x: Vec<u8> = (0u8..255).collect();
     for i in 32..x.len() {
         let mut t = x[..i].to_vec();
         for _ in 0..16 {
-            belt_wblock_enc(&mut t, &k).unwrap();
+            belt_wblock_enc(&mut t, &k).expect("`t` has correct length");
         }
         for _ in 0..16 {
-            belt_wblock_dec(&mut t, &k).unwrap();
+            belt_wblock_dec(&mut t, &k).expect("`t` has correct length");
         }
         assert_eq!(t, x[..i]);
     }
 }
 
-fn to_u32<const N: usize>(src: &[u8]) -> [u32; N] {
-    assert_eq!(src.len(), 4 * N);
-    let mut res = [0u32; N];
-    res.iter_mut()
-        .zip(src.chunks_exact(4))
-        .for_each(|(dst, src)| *dst = u32::from_le_bytes(src.try_into().unwrap()));
-    res
+fn read_u32_le<const N: usize>(src: &[u8]) -> [u32; N] {
+    assert_eq!(size_of_val(src), size_of::<[u32; N]>());
+    let (src_chunks, tail) = src.as_chunks();
+    assert!(tail.is_empty());
+    core::array::from_fn(|i| u32::from_le_bytes(src_chunks[i]))
 }

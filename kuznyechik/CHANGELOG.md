@@ -7,8 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## 0.9.1 (UNRELEASED)
 ### Changed
+- Bumped MSRV to 1.88 ([#605])
+- Minor refactoring of software backends ([#605])
 - Minor performance improvement of the `compact_soft` backend ([#616])
 
+[#605]: https://github.com/RustCrypto/block-ciphers/pull/605
 [#616]: https://github.com/RustCrypto/block-ciphers/pull/616
 
 ## 0.9.0 (2026-04-10)

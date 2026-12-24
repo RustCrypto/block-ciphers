@@ -15,10 +15,8 @@
     html_logo_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg",
     html_favicon_url = "https://raw.githubusercontent.com/RustCrypto/media/26acc39f/logo.svg"
 )]
-#![deny(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
-#![warn(missing_docs, rust_2018_idioms)]
-#![allow(clippy::needless_range_loop, clippy::unreadable_literal)]
+#![forbid(unsafe_code)]
 
 pub use cipher;
 
@@ -135,7 +133,7 @@ impl Twofish {
     fn g_func(&self, x: u32) -> u32 {
         let mut result: u32 = 0;
         for y in 0..4 {
-            let mut g = sbox(QORD[y][self.start], (x >> (8 * y)) as u8);
+            let mut g = sbox(QORD[y][self.start], x.to_le_bytes()[y]);
 
             for z in self.start + 1..5 {
                 g ^= self.s[4 * (z - self.start - 1) + y];
@@ -180,7 +178,7 @@ impl KeySizeUser for Twofish {
 impl KeyInit for Twofish {
     #[inline]
     fn new(key: &Key<Self>) -> Self {
-        Self::new_from_slice(key).unwrap()
+        Self::new_from_slice(key).expect("key has correct size")
     }
 
     #[inline]
@@ -210,20 +208,14 @@ impl ParBlocksSizeUser for Twofish {
 impl BlockCipherEncrypt for Twofish {
     #[inline]
     fn encrypt_with_backend(&self, f: impl BlockCipherEncClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
 impl BlockCipherEncBackend for Twofish {
     #[inline]
     fn encrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-        let b = block.get_in();
-        let mut p = [
-            u32::from_le_bytes(b[0..4].try_into().unwrap()),
-            u32::from_le_bytes(b[4..8].try_into().unwrap()),
-            u32::from_le_bytes(b[8..12].try_into().unwrap()),
-            u32::from_le_bytes(b[12..16].try_into().unwrap()),
-        ];
+        let mut p = read_u32_le(block.get_in());
 
         // Input whitening
         for i in 0..4 {
@@ -252,30 +244,27 @@ impl BlockCipherEncBackend for Twofish {
         p[0] ^= self.k[6];
         p[1] ^= self.k[7];
 
-        let block = block.get_out();
-        block[0..4].copy_from_slice(&p[2].to_le_bytes());
-        block[4..8].copy_from_slice(&p[3].to_le_bytes());
-        block[8..12].copy_from_slice(&p[0].to_le_bytes());
-        block[12..16].copy_from_slice(&p[1].to_le_bytes());
+        write_u32_le(&[p[2], p[3], p[0], p[1]], block.get_out());
     }
 }
 
 impl BlockCipherDecrypt for Twofish {
     #[inline]
     fn decrypt_with_backend(&self, f: impl BlockCipherDecClosure<BlockSize = Self::BlockSize>) {
-        f.call(self)
+        f.call(self);
     }
 }
 
 impl BlockCipherDecBackend for Twofish {
     #[inline]
     fn decrypt_block(&self, mut block: InOut<'_, '_, Block<Self>>) {
-        let b = block.get_in();
+        let c = read_u32_le(block.get_in());
+
         let mut c = [
-            u32::from_le_bytes(b[8..12].try_into().unwrap()) ^ self.k[6],
-            u32::from_le_bytes(b[12..16].try_into().unwrap()) ^ self.k[7],
-            u32::from_le_bytes(b[0..4].try_into().unwrap()) ^ self.k[4],
-            u32::from_le_bytes(b[4..8].try_into().unwrap()) ^ self.k[5],
+            c[2] ^ self.k[6],
+            c[3] ^ self.k[7],
+            c[0] ^ self.k[4],
+            c[1] ^ self.k[5],
         ];
 
         for r in (0..8).rev() {
@@ -298,11 +287,7 @@ impl BlockCipherDecBackend for Twofish {
             c[i] ^= self.k[i];
         }
 
-        let block = block.get_out();
-        block[0..4].copy_from_slice(&c[0].to_le_bytes());
-        block[4..8].copy_from_slice(&c[1].to_le_bytes());
-        block[8..12].copy_from_slice(&c[2].to_le_bytes());
-        block[12..16].copy_from_slice(&c[3].to_le_bytes());
+        write_u32_le(&c, block.get_out());
     }
 }
 
@@ -334,3 +319,17 @@ impl ZeroizeOnDrop for Twofish {}
 
 #[cfg(test)]
 mod tests;
+
+fn read_u32_le(src: &Block<Twofish>) -> [u32; 4] {
+    let (chunks, tail) = src.as_chunks();
+    assert!(tail.is_empty());
+    core::array::from_fn(|i| u32::from_le_bytes(chunks[i]))
+}
+
+fn write_u32_le(src: &[u32; 4], dst: &mut Block<Twofish>) {
+    let (dst_chunks, tail) = dst.as_chunks_mut();
+    assert!(tail.is_empty());
+    for (src, dst) in src.iter().zip(dst_chunks) {
+        *dst = src.to_le_bytes();
+    }
+}

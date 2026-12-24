@@ -68,8 +68,8 @@ jobs:
           RUSTFLAGS: '-Dwarnings --cfg kuznyechik_backend="compact_soft"'
         run: cargo hack test --feature-powerset
 
-  test-macos:
-    runs-on: macos-latest
+  test-arm:
+    runs-on: ubuntu-26.04-arm
     strategy:
       matrix:
         prepare:
@@ -90,3 +90,28 @@ jobs:
       - env:
           RUSTFLAGS: '-Dwarnings --cfg kuznyechik_backend="compact_soft"'
         run: cargo test --all-features
+      - name: Check Neon support by CPU
+        run: grep -m1 '^Features' /proc/cpuinfo | grep -qw asimd
+      - run: cargo test --all-features
+        env:
+          RUSTFLAGS: "-Dwarnings -C target-feature=+neon"
+
+  clippy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: RustCrypto/actions/cargo-cache@master
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.100.0
+          components: clippy
+          targets: aarch64-unknown-linux-gnu
+      - env:
+          RUSTFLAGS: '-Dwarnings -C target-feature=+neon'
+        run: cargo clippy --all-features --target=aarch64-unknown-linux-gnu -- -D warnings
+      - env:
+          RUSTFLAGS: '-Dwarnings --cfg kuznyechik_backend="soft"'
+        run: cargo clippy --all-features -- -D warnings
+      - env:
+          RUSTFLAGS: '-Dwarnings --cfg kuznyechik_backend="compact_soft"'
+        run: cargo clippy --all-features -- -D warnings
